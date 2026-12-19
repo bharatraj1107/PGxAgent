@@ -1,0 +1,6 @@
+{
+  "base_model": "Qwen2.5-3B-Instruct",
+  "checkpoint": "checkpoints/sft_t4b_seed42/step_300",
+  "adapter_sha256": "08aa724502d89b927940696633776f79ce2fe3e3d25beaa8884fa5a86f6d4cbf",
+  "config_sha256": "6d795b3afa61bcbdb262f0809b2bf22db28b5c79c51185f345dcd8cd6b8b528e"
+}

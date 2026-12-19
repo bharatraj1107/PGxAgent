@@ -1,0 +1,22 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["assessment", "drug", "action", "evidence", "risk_flags"],
+  "properties": {
+    "assessment": {
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 24,
+      "propertyNames": {"pattern": "^[A-Z][A-Z0-9_.-]{0,31}$"},
+      "additionalProperties": {"type": "string", "minLength": 1, "maxLength": 120, "pattern": "\\S"}
+    },
+    "drug": {"type": "string", "minLength": 1, "maxLength": 128, "pattern": "\\S"},
+    "action": {"enum": ["standard", "lower_dose", "higher_dose", "avoid", "alternative", "insufficient_data"]},
+    "evidence": {
+      "type": "array", "maxItems": 12,
+      "items": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "string", "minLength": 1, "maxLength": 180, "pattern": "\\S"}}
+    },
+    "risk_flags": {"type": "array", "maxItems": 20, "items": {"type": "string", "minLength": 1, "maxLength": 120, "pattern": "\\S"}}
+  }
+}

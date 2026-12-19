@@ -1,0 +1,47 @@
+# Virtual environments and caches
+.venv/
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+
+# Node and vendored tool binaries
+node_modules/
+frontend/dist/
+tools/node/
+tools/pharmcat/
+
+# Datasets, processed data, and training corpora
+data/
+training/data/
+
+# Model weights and checkpoints
+checkpoints/
+models/
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.gguf
+
+# Large generated outputs, caches, logs, and binaries
+logs/
+result/
+PGxAgent_FINAL_DELIVERY/
+*.pkl
+*.npz
+*.jsonl
+*.pdf
+*.docx
+*.png
+*.csv
+folder_structure.txt
+
+# Secrets and local environment overrides
+.env
+.env.*
+*.pem
+*.key
+*.p12
+
+.venv_test/

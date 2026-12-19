@@ -1,0 +1,102 @@
+{
+  "scope": "Research estimate of observed stable dose. Separate from guideline action.",
+  "preservation": "Reconstructed fixed-alpha estimator from pinned training rows. Prior CV and development results reused.",
+  "sklearn_version": "1.9.1",
+  "training_sha256": "154d885a01c15a30456792b5c024c4729a257276b181730eee13d0bfb248ade0",
+  "alpha": 10,
+  "training_cases": 3342,
+  "training_sites": 13,
+  "selection": "GroupKFold by training site, candidate Ridge alpha .1/1/10/100, mean training-CV MAE",
+  "original_selection_cv_mae": 8.57193936283409,
+  "feature_order": [
+    "age_decade",
+    "height_cm",
+    "weight_kg",
+    "enzyme_inducer",
+    "amiodarone",
+    "recorded_race_category",
+    "CYP2C9_category",
+    "VKORC1_rs9923231_category"
+  ],
+  "preprocessing": {
+    "training_medians": [
+      6.0,
+      167.0,
+      72.0
+    ],
+    "missing_indicator_indices": [
+      0,
+      1,
+      2
+    ],
+    "means": [
+      5.927289048473968,
+      167.28919808497906,
+      75.20628366247755,
+      0.011669658886894075,
+      0.18073010173548773,
+      0.18073010173548773
+    ],
+    "scales": [
+      1.384419072966279,
+      9.992256428109473,
+      20.327974699142242,
+      0.10739403125107844,
+      0.3847944023269673,
+      0.3847944023269673
+    ],
+    "category_values": [
+      [
+        "asian",
+        "black",
+        "other",
+        "unknown_or_mixed"
+      ],
+      [
+        "*1/*1",
+        "*1/*2",
+        "*1/*3",
+        "*2/*2",
+        "*2/*3",
+        "*3/*3",
+        "unrecognized"
+      ],
+      [
+        "A/A",
+        "A/G",
+        "G/G",
+        "unrecognized"
+      ]
+    ]
+  },
+  "coefficients": [
+    -3.860916137223107,
+    0.534537393950543,
+    3.199994453256873,
+    -0.10240369845196676,
+    -0.305218875729979,
+    -0.3052188757299887,
+    4.536972318765174,
+    -5.922017663784619,
+    -2.63919579024985,
+    0.39039237484273714,
+    1.560502910101674,
+    0.6883005053031539,
+    9.568870054714292,
+    3.5182909625828023,
+    -0.0736496745424068,
+    0.6173435081618396,
+    -8.903067460329286,
+    -6.422327181775807,
+    1.6945397911874356,
+    -8.475530977132326,
+    -0.657103969811823,
+    9.436677928475676,
+    -0.30404298153289444
+  ],
+  "intercept": 23.872360270521547,
+  "verification": {
+    "archived_predictions_matched": 8,
+    "maximum_absolute_discrepancy_mg_week": 7.105427357601002e-15
+  }
+}

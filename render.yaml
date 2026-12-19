@@ -1,0 +1,37 @@
+services:
+  - type: web
+    name: pgxagent-fastapi
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn backend.fastapi.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: PGX_LOAD_LLM
+        value: "0"
+      - key: PGX_SERVICE_TOKEN
+        sync: false
+
+  - type: web
+    name: pgxagent-express
+    runtime: node
+    rootDir: backend/express
+    buildCommand: npm install
+    startCommand: node server.js
+    envVars:
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: PGX_SERVICE_TOKEN
+        sync: false
+      - key: FASTAPI_URL
+        fromService:
+          type: web
+          name: pgxagent-fastapi
+          property: host
+
+  - type: web
+    name: pgxagent-frontend
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm install && npm run build
+    staticPublishPath: dist
