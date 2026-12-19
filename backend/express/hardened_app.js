@@ -176,6 +176,26 @@ function createHardenedApp({ connection, jwtSecret, ai, reportError = () => {} }
   const outer = express();
   outer.disable("x-powered-by");
 
+  const allowedOrigins = new Set([
+    "https://pgxagent-2.onrender.com",
+    "http://127.0.0.1:5173",
+    "http://localhost:5173",
+    ...String(process.env.CORS_ORIGIN || "").split(",").map((s) => s.trim()).filter(Boolean),
+  ]);
+  outer.use((req, res, next) => {
+    const origin = req.headers.origin;
+    if (origin && allowedOrigins.has(origin)) {
+      res.setHeader("Access-Control-Allow-Origin", origin);
+      res.setHeader("Vary", "Origin");
+      res.setHeader("Access-Control-Allow-Methods", "GET,POST,PUT,PATCH,DELETE,OPTIONS");
+      res.setHeader("Access-Control-Allow-Headers", "Content-Type,Authorization");
+    }
+    if (req.method === "OPTIONS") {
+      return res.sendStatus(204);
+    }
+    return next();
+  });
+
   outer.use(gzipResponseMiddleware);
 
   // F-006: Strip heavy nested fields on cohort list / search responses

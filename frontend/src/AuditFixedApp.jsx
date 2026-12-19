@@ -64,7 +64,9 @@ export default function AuditFixedApp() {
   const [visitNote, setVisitNote] = useState("");
   const [reviewForm, setReviewForm] = useState({ status: "pending", notes: "", override: false, override_reason: "" });
 
+  const apiBase = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
   const api = axios.create({
+    baseURL: apiBase,
     headers: token ? { Authorization: `Bearer ${token}` } : {}
   });
 
@@ -136,7 +138,7 @@ export default function AuditFixedApp() {
     try {
       const url = authMode === "login" ? "/api/auth/login" : "/api/auth/register";
       const { name, email, password } = authForm;
-      const r = await axios.post(url, authMode === "login" ? { email, password } : { name, email, password });
+      const r = await axios.post(`${apiBase}${url}`, authMode === "login" ? { email, password } : { name, email, password });
       sessionStorage.setItem("pgx_token_v2", r.data.token);
       sessionStorage.setItem("pgx_user_v2", JSON.stringify(r.data.user));
       setToken(r.data.token);
