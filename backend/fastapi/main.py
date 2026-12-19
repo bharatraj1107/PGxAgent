@@ -386,6 +386,7 @@ def health() -> dict[str, Any]:
 
     return {
         "status": "ok",
+        "model_mode": "hybrid_with_llm" if os.environ.get("PGX_LOAD_LLM", "1") == "1" else "rules_and_warfarin_only",
         "kg_nodes": ex.engine.g.number_of_nodes(),
         "kg_edges": ex.engine.g.number_of_edges(),
         "cuda_available": torch.cuda.is_available(),
@@ -534,6 +535,7 @@ def assess_patient(payload: PatientPayload) -> dict[str, Any]:
         payload_out: dict[str, Any] = {
             "schema_version": SCHEMA_VERSION,
             "model": _loaded_identity,
+            "model_mode": "hybrid_with_llm" if os.environ.get("PGX_LOAD_LLM", "1") == "1" else "rules_and_warfarin_only",
             "routing_source": routing_source,
             "numeric_dose_mg_week": numeric_dose,
             "decision": decision,
@@ -616,6 +618,7 @@ def assess_patient(payload: PatientPayload) -> dict[str, Any]:
     return {
         "schema_version": SCHEMA_VERSION,
         "model": identity,
+        "model_mode": "hybrid_with_llm",
         "routing_source": "llm_fallback",
         "numeric_dose_mg_week": None,
         "decision": decision,

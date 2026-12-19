@@ -30,9 +30,10 @@ export default function App() {
   const [visitNote, setVisitNote] = useState("");
   const [reviewForm, setReviewForm] = useState({ status: "pending", notes: "", action: "approve" });
 
-  const api = axios.create({ 
-    baseURL: "http://localhost:4000",
-    headers: token ? { Authorization: `Bearer ${token}` } : {} 
+  const apiBase = import.meta.env.VITE_API_URL || "http://localhost:4000";
+  const api = axios.create({
+    baseURL: apiBase,
+    headers: token ? { Authorization: `Bearer ${token}` } : {}
   });
 
   async function loadPatients(q = "") {
@@ -68,7 +69,7 @@ export default function App() {
     setStatusMsg("");
     try {
       const url = authMode === "login" ? "/api/auth/login" : "/api/auth/register";
-      const r = await axios.post(`http://localhost:4000${url}`, authForm);
+      const r = await axios.post(`${apiBase}${url}`, authForm);
       localStorage.setItem("pgx_token", r.data.token);
       localStorage.setItem("pgx_user", JSON.stringify(r.data.user));
       setToken(r.data.token);
