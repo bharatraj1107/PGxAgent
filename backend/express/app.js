@@ -33,6 +33,7 @@ function models(connection) {
   const userSchema = new mongoose.Schema({
     name: {type: String, required: true},
     email: {type: String, required: true, unique: true},
+    phone: {type: String, default: ""},
     passwordHash: {type: String, required: true, select: false},
     credential_version: Number,
     role: {type: String, enum: ["clinician", "researcher", "admin"], default: "researcher"},
@@ -98,7 +99,7 @@ function createApp({connection, jwtSecret, ai, reportError = () => {}}) {
   const chart = req => ({patient_id: req.params.id, ...scope(req)});
   const issue = user => ({
     token: jwt.sign({}, jwtSecret, {subject: String(user._id), issuer, audience, algorithm: "HS256", expiresIn: "2h"}),
-    user: {name: user.name, email: user.email, role: user.role},
+    user: {name: user.name, email: user.email, phone: user.phone || "", role: user.role},
   });
   const auth = wrap(async (req, res, next) => {
     const header = req.get("Authorization") || "";
@@ -227,9 +228,12 @@ function createApp({connection, jwtSecret, ai, reportError = () => {}}) {
     res.json({ok: true, sent, message: msg});
   }));
   app.post("/api/auth/register", limitAuth, wrap(async (req, res) => {
-    if (!fields(req.body, ["name", "email", "password", "role", "email_otp", "admin_otp"]) ||
+    if (!fields(req.body, ["name", "email", "phone", "password", "role", "email_otp", "admin_otp"]) ||
         !credentials(req.body) || !str(req.body.name, 120, 1))
       return res.status(400).json({error: "Invalid registration fields"});
+    const phone = String(req.body.phone || "").trim();
+    if (phone && !/^\+?[\d\s\-()]{7,20}$/.test(phone))
+      return res.status(400).json({error: "Invalid phone number"});
     const role = req.body.role || "researcher";
     if (!["researcher", "clinician", "admin"].includes(role))
       return res.status(400).json({error: "Invalid role"});
@@ -261,7 +265,7 @@ function createApp({connection, jwtSecret, ai, reportError = () => {}}) {
     }
 
     const {name, password} = req.body;
-    const user = await User.create({name: name.trim(), email,
+    const user = await User.create({name: name.trim(), email, phone,
       passwordHash: await bcrypt.hash(password, 12), credential_version: 2, role});
     res.status(201).json(issue(user));
   }));

@@ -37,7 +37,7 @@ export default function AuditFixedApp() {
     try { return JSON.parse(sessionStorage.getItem("pgx_user_v2") || "null"); } catch { return null; }
   });
   const [authMode, setAuthMode] = useState("login");
-  const [authForm, setAuthForm] = useState({ name: "", email: "", password: "", role: "researcher", email_otp: "", admin_otp: "" });
+  const [authForm, setAuthForm] = useState({ name: "", phone: "", email: "", password: "", role: "researcher", email_otp: "", admin_otp: "" });
   const [otpSentMsg, setOtpSentMsg] = useState("");
   const [patients, setPatients] = useState([]);
   const [search, setSearch] = useState("");
@@ -154,12 +154,12 @@ export default function AuditFixedApp() {
     setErrorMsg("");
     try {
       const url = authMode === "login" ? "/api/auth/login" : "/api/auth/register";
-      const { name, email, password, role, email_otp, admin_otp } = authForm;
+      const { name, phone, email, password, role, email_otp, admin_otp } = authForm;
       const body = authMode === "login"
         ? { email, password }
         : (role === "researcher"
-          ? { name, email, password, role, email_otp }
-          : { name, email, password, role, email_otp, admin_otp });
+          ? { name, phone, email, password, role, email_otp }
+          : { name, phone, email, password, role, email_otp, admin_otp });
       const r = await axios.post(`${apiBase}${url}`, body);
       sessionStorage.setItem("pgx_token_v2", r.data.token);
       sessionStorage.setItem("pgx_user_v2", JSON.stringify(r.data.user));
@@ -380,58 +380,121 @@ export default function AuditFixedApp() {
           <div className="banner-disclaimer" role="note">
             <strong>Research &amp; Clinical Safety Notice:</strong> RESEARCH PROTOTYPE - NOT FOR CLINICAL USE. AI outputs are evidence-grounded research decision support only and <strong>NOT</strong> medical prescriptions. A qualified clinician must review and approve all clinical decisions.
           </div>
-          <h2 style={{ marginTop: 0 }}>PGxAI Clinical Decision Support</h2>
-          <p style={{ color: "#94a3b8", fontSize: 13 }}>
-            Pharmacogenomics research assessment with evidence retrieval and clinician review.
-          </p>
-          <div className="tabs">
-            <button className={`tab ${authMode === "login" ? "active" : ""}`} onClick={() => { setAuthMode("login"); setStatusMsg(""); setOtpSentMsg(""); }}>Sign In</button>
-            <button className={`tab ${authMode === "register" ? "active" : ""}`} onClick={() => { setAuthMode("register"); setStatusMsg(""); setOtpSentMsg(""); }}>Sign Up (Select Role)</button>
+          <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 6 }}>
+            <div style={{ width: 34, height: 34, borderRadius: 10, background: "linear-gradient(135deg,#0ea5e9,#14b8a6)", display: "grid", placeItems: "center", fontWeight: 800, color: "#020617", fontSize: 15 }}>PGx</div>
+            <div>
+              <h2 style={{ margin: 0, fontSize: 20, letterSpacing: "-0.02em" }}>PGxAgent</h2>
+              <div style={{ fontSize: 11.5, color: "#94a3b8" }}>Pharmacogenomics Clinical Decision Support</div>
+            </div>
           </div>
-          <form onSubmit={handleAuth} style={{ display: "grid", gap: 10 }}>
+
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, background: "#020617", padding: 4, borderRadius: 10, border: "1px solid #1e293b", margin: "14px 0 16px" }}>
+            <button
+              type="button"
+              onClick={() => { setAuthMode("login"); setStatusMsg(""); setOtpSentMsg(""); }}
+              style={{
+                padding: "9px 12px", borderRadius: 7, border: "none", cursor: "pointer", fontWeight: 600, fontSize: 13.5,
+                background: authMode === "login" ? "linear-gradient(135deg,#0ea5e9,#0284c7)" : "transparent",
+                color: authMode === "login" ? "#fff" : "#94a3b8",
+              }}
+            >Sign In</button>
+            <button
+              type="button"
+              onClick={() => { setAuthMode("register"); setStatusMsg(""); setOtpSentMsg(""); }}
+              style={{
+                padding: "9px 12px", borderRadius: 7, border: "none", cursor: "pointer", fontWeight: 600, fontSize: 13.5,
+                background: authMode === "register" ? "linear-gradient(135deg,#0ea5e9,#0284c7)" : "transparent",
+                color: authMode === "register" ? "#fff" : "#94a3b8",
+              }}
+            >Sign Up</button>
+          </div>
+
+          <form onSubmit={handleAuth} style={{ display: "grid", gap: 11 }}>
             {authMode === "register" && (
               <>
-                <input placeholder="Full Name" value={authForm.name} onChange={(e) => setAuthForm({ ...authForm, name: e.target.value })} required />
-                <select
-                  aria-label="Role"
-                  value={authForm.role}
-                  onChange={(e) => { setAuthForm({ ...authForm, role: e.target.value, email_otp: "", admin_otp: "" }); setOtpSentMsg(""); setStatusMsg(""); }}
-                  style={{ padding: "8px 10px", borderRadius: 6, background: "#0f172a", color: "#f8fafc", border: "1px solid #334155" }}
-                >
-                  <option value="researcher">Researcher (Email OTP)</option>
-                  <option value="clinician">Clinician (Email OTP + Admin Gmail OTP)</option>
-                  <option value="admin">Admin (Email OTP + Admin Gmail OTP)</option>
-                </select>
+                <div style={{ fontSize: 11, fontWeight: 700, color: "#38bdf8", textTransform: "uppercase", letterSpacing: "0.06em" }}>Step 1 · Your Details</div>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+                  <input placeholder="Full Name" value={authForm.name} onChange={(e) => setAuthForm({ ...authForm, name: e.target.value })} required style={{ padding: "10px 12px", borderRadius: 8, background: "#020617", border: "1px solid #334155", color: "#f8fafc" }} />
+                  <input type="tel" placeholder="Phone Number" value={authForm.phone} onChange={(e) => setAuthForm({ ...authForm, phone: e.target.value })} required style={{ padding: "10px 12px", borderRadius: 8, background: "#020617", border: "1px solid #334155", color: "#f8fafc" }} />
+                </div>
               </>
             )}
-            <input type="email" placeholder="Email" value={authForm.email} onChange={(e) => setAuthForm({ ...authForm, email: e.target.value })} required />
-            <input type="password" placeholder="Password (min 12 chars)" minLength={12} maxLength={72} value={authForm.password} onChange={(e) => setAuthForm({ ...authForm, password: e.target.value })} required />
+
+            <input type="email" placeholder="Gmail Address (e.g. name@gmail.com)" value={authForm.email} onChange={(e) => setAuthForm({ ...authForm, email: e.target.value })} required style={{ padding: "10px 12px", borderRadius: 8, background: "#020617", border: "1px solid #334155", color: "#f8fafc" }} />
+            <input type="password" placeholder="Password (min 12 characters)" minLength={12} maxLength={72} value={authForm.password} onChange={(e) => setAuthForm({ ...authForm, password: e.target.value })} required style={{ padding: "10px 12px", borderRadius: 8, background: "#020617", border: "1px solid #334155", color: "#f8fafc" }} />
+
             {authMode === "register" && (
               <>
-                <button className="btn secondary" type="button" onClick={handleRequestOtp}>
-                  {authForm.role === "researcher" ? "Send Email Verification OTP" : "Send Both OTPs (Your Gmail + Admin Gmail)"}
+                <div style={{ fontSize: 11, fontWeight: 700, color: "#38bdf8", textTransform: "uppercase", letterSpacing: "0.06em", marginTop: 4 }}>Step 2 · Role &amp; Dual Gmail OTP Verification</div>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 6 }}>
+                  {[
+                    { id: "researcher", label: "Researcher", hint: "User OTP" },
+                    { id: "clinician", label: "Clinician", hint: "User + Admin OTP" },
+                    { id: "admin", label: "Admin", hint: "User + Admin OTP" },
+                  ].map((r) => (
+                    <button
+                      key={r.id}
+                      type="button"
+                      onClick={() => { setAuthForm({ ...authForm, role: r.id, email_otp: "", admin_otp: "" }); setOtpSentMsg(""); setStatusMsg(""); }}
+                      style={{
+                        padding: "9px 6px", borderRadius: 8, cursor: "pointer", textAlign: "center",
+                        background: authForm.role === r.id ? "rgba(14,165,233,0.18)" : "#020617",
+                        border: authForm.role === r.id ? "1.5px solid #38bdf8" : "1px solid #334155",
+                        color: authForm.role === r.id ? "#e0f2fe" : "#94a3b8",
+                      }}
+                    >
+                      <div style={{ fontWeight: 700, fontSize: 12.5 }}>{r.label}</div>
+                      <div style={{ fontSize: 10, opacity: 0.8, marginTop: 2 }}>{r.hint}</div>
+                    </button>
+                  ))}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleRequestOtp}
+                  style={{ padding: "10px 12px", borderRadius: 8, cursor: "pointer", background: "#1e293b", border: "1px solid #475569", color: "#e2e8f0", fontWeight: 600, fontSize: 13 }}
+                >
+                  {authForm.role === "researcher" ? "Send Gmail Verification OTP" : "Send Both OTPs (Your Gmail + Admin Gmail)"}
                 </button>
-                <input
-                  placeholder="6-digit Email Verification OTP (your Gmail)"
-                  value={authForm.email_otp}
-                  onChange={(e) => setAuthForm({ ...authForm, email_otp: e.target.value.replace(/\D/g, "").slice(0, 6) })}
-                  pattern="\d{6}"
-                  required
-                />
-                {authForm.role !== "researcher" && (
+
+                <div style={{ display: "grid", gridTemplateColumns: authForm.role === "researcher" ? "1fr" : "1fr 1fr", gap: 8 }}>
                   <input
-                    placeholder="6-digit Role Approval OTP (from Admin Gmail)"
-                    value={authForm.admin_otp}
-                    onChange={(e) => setAuthForm({ ...authForm, admin_otp: e.target.value.replace(/\D/g, "").slice(0, 6) })}
+                    placeholder="User Gmail OTP (6 digits)"
+                    value={authForm.email_otp}
+                    onChange={(e) => setAuthForm({ ...authForm, email_otp: e.target.value.replace(/\D/g, "").slice(0, 6) })}
                     pattern="\d{6}"
                     required
+                    style={{ padding: "10px 12px", borderRadius: 8, background: "#020617", border: "1px solid #334155", color: "#f8fafc", letterSpacing: "0.12em" }}
                   />
+                  {authForm.role !== "researcher" && (
+                    <input
+                      placeholder="Admin Gmail OTP (6 digits)"
+                      value={authForm.admin_otp}
+                      onChange={(e) => setAuthForm({ ...authForm, admin_otp: e.target.value.replace(/\D/g, "").slice(0, 6) })}
+                      pattern="\d{6}"
+                      required
+                      style={{ padding: "10px 12px", borderRadius: 8, background: "#020617", border: "1px solid #334155", color: "#f8fafc", letterSpacing: "0.12em" }}
+                    />
+                  )}
+                </div>
+                {authForm.role !== "researcher" && (
+                  <div style={{ fontSize: 11, color: "#94a3b8" }}>
+                    Admin role approval OTP is sent to <strong>bharatrajbaskar007@gmail.com</strong>.
+                  </div>
                 )}
               </>
             )}
-            {otpSentMsg && <div style={{ color: "#86efac", fontSize: 12 }}>{otpSentMsg}</div>}
-            {statusMsg && <div style={{ color: "#fca5a5", fontSize: 12 }}>{statusMsg}</div>}
-            <button className="btn" type="submit">{authMode === "login" ? "Sign In" : `Create ${authForm.role} Account`}</button>
+
+            {otpSentMsg && <div style={{ background: "rgba(22,163,74,0.14)", border: "1px solid #22c55e", color: "#86efac", fontSize: 12, padding: "8px 10px", borderRadius: 8 }}>{otpSentMsg}</div>}
+            {statusMsg && <div style={{ background: "rgba(220,38,38,0.14)", border: "1px solid #ef4444", color: "#fca5a5", fontSize: 12, padding: "8px 10px", borderRadius: 8 }}>{statusMsg}</div>}
+
+            <button
+              className="btn"
+              type="submit"
+              style={{ marginTop: 4, padding: "11px 14px", borderRadius: 8, fontWeight: 700, fontSize: 14, background: "linear-gradient(135deg,#0ea5e9,#0d9488)", border: "none", color: "#fff" }}
+            >
+              {authMode === "login" ? "Sign In" : `Verify OTP & Create ${authForm.role[0].toUpperCase() + authForm.role.slice(1)} Account`}
+            </button>
           </form>
         </div>
       </div>
