@@ -521,7 +521,10 @@ def assess_patient(payload: PatientPayload) -> dict[str, Any]:
         else:
             routing_source = "cpic_rule_engine"
             numeric_dose = None
-            ed = hybrid["engine_detail"]
+            ed = hybrid.get("engine_detail") or {
+                "reason": hybrid.get("reason", ""),
+                "resolved_phenotypes": {gene_key: "missing_or_incomplete_call"},
+            }
             rule_id = str(hybrid.get("rule_id") or "cpic_rule")
             resp_text = f"Deterministic CPIC rule engine ({rule_id}): action={hybrid['action']} ({ed.get('reason', '')})."
             decision = {
