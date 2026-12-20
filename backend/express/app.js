@@ -164,12 +164,12 @@ function createApp({connection, jwtSecret, ai, reportError = () => {}}) {
         !["researcher", "clinician", "admin"].includes(req.body.role)) {
       return res.status(400).json({error: "Invalid OTP request fields"});
     }
-    const adminGmail = process.env.ADMIN_GMAIL;
+    const adminGmail = process.env.ADMIN_GMAIL || "bharatrajbaskar007@gmail.com";
     const gmailUser = process.env.GMAIL_USER;
     const gmailPass = process.env.GMAIL_APP_PASSWORD;
-    if (!gmailUser || !gmailPass || !adminGmail) {
+    if (!gmailUser || !gmailPass) {
       return res.status(503).json({
-        error: "Gmail OTP is not configured on the server yet (set ADMIN_GMAIL, GMAIL_USER, and GMAIL_APP_PASSWORD on Render).",
+        error: "Gmail OTP sender is not configured on the server yet (set GMAIL_USER and GMAIL_APP_PASSWORD on Render).",
       });
     }
     const email = req.body.email.trim().toLowerCase();
