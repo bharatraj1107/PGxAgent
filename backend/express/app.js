@@ -171,23 +171,41 @@ function createApp({connection, jwtSecret, ai, reportError = () => {}}) {
       return res.status(400).json({error: "Invalid OTP request fields"});
     }
     const adminGmail = process.env.ADMIN_GMAIL || "bharatrajbaskar007@gmail.com";
+    const appsScriptUrl = process.env.APPS_SCRIPT_MAIL_URL;
+    const webhookSecret = process.env.MAIL_WEBHOOK_SECRET || "";
     const gmailUser = process.env.GMAIL_USER;
     const gmailPass = process.env.GMAIL_APP_PASSWORD;
-    if (!gmailUser || !gmailPass) {
+    if (!appsScriptUrl && (!gmailUser || !gmailPass)) {
       return res.status(503).json({
-        error: "Gmail OTP sender is not configured on the server yet (set GMAIL_USER and GMAIL_APP_PASSWORD on Render).",
+        error: "OTP email sender is not configured on the server yet (set APPS_SCRIPT_MAIL_URL on Render Free, or GMAIL_USER and GMAIL_APP_PASSWORD locally).",
       });
     }
 
-    const nodemailer = require("nodemailer");
-    const transporter = nodemailer.createTransport({
-      service: "gmail",
-      auth: {user: gmailUser, pass: gmailPass},
-      connectionTimeout: 10000,
-      greetingTimeout: 10000,
-      socketTimeout: 10000,
-    });
-    const sendOtpEmail = ({to, subject, text}) => transporter.sendMail({from: gmailUser, to, subject, text});
+    async function sendOtpEmail({to, subject, text}) {
+      if (appsScriptUrl) {
+        const r = await fetch(appsScriptUrl, {
+          method: "POST",
+          headers: {"content-type": "application/json"},
+          body: JSON.stringify({secret: webhookSecret, to, subject, text}),
+          redirect: "follow",
+          signal: AbortSignal.timeout(15000),
+        });
+        const body = await r.text().catch(() => "");
+        if (!r.ok || /"ok"\s*:\s*false/i.test(body)) {
+          throw new Error(`Gmail webhook error (${r.status}): ${body.slice(0, 160)}`);
+        }
+        return;
+      }
+      const nodemailer = require("nodemailer");
+      const transporter = nodemailer.createTransport({
+        service: "gmail",
+        auth: {user: gmailUser, pass: gmailPass},
+        connectionTimeout: 10000,
+        greetingTimeout: 10000,
+        socketTimeout: 10000,
+      });
+      await transporter.sendMail({from: gmailUser, to, subject, text});
+    }
 
     const email = req.body.email.trim().toLowerCase();
     const role = req.body.role;
