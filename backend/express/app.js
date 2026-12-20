@@ -171,62 +171,23 @@ function createApp({connection, jwtSecret, ai, reportError = () => {}}) {
       return res.status(400).json({error: "Invalid OTP request fields"});
     }
     const adminGmail = process.env.ADMIN_GMAIL || "bharatrajbaskar007@gmail.com";
-    const brevoKey = process.env.BREVO_API_KEY;
-    const resendKey = process.env.RESEND_API_KEY;
     const gmailUser = process.env.GMAIL_USER;
     const gmailPass = process.env.GMAIL_APP_PASSWORD;
-    const hasHttpsMail = Boolean(brevoKey || resendKey);
-    const hasSmtp = Boolean(gmailUser && gmailPass);
-    if (!hasHttpsMail && !hasSmtp) {
+    if (!gmailUser || !gmailPass) {
       return res.status(503).json({
-        error: "OTP email sender is not configured (set BREVO_API_KEY on Render Free, or GMAIL_USER and GMAIL_APP_PASSWORD locally).",
+        error: "Gmail OTP sender is not configured on the server yet (set GMAIL_USER and GMAIL_APP_PASSWORD on Render).",
       });
     }
 
-    async function sendOtpEmail({to, subject, text}) {
-      if (brevoKey) {
-        const senderEmail = (process.env.BREVO_SENDER_EMAIL || gmailUser || adminGmail).trim();
-        const r = await fetch("https://api.brevo.com/v3/smtp/email", {
-          method: "POST",
-          headers: {"accept": "application/json", "content-type": "application/json", "api-key": brevoKey},
-          body: JSON.stringify({
-            sender: {name: "PGxAgent", email: senderEmail},
-            to: [{email: to}],
-            subject,
-            textContent: text,
-          }),
-          signal: AbortSignal.timeout(15000),
-        });
-        if (!r.ok) {
-          const detail = await r.text().catch(() => "");
-          throw new Error(`Brevo API error (${r.status}): ${detail.slice(0, 180)}`);
-        }
-        return;
-      }
-      if (resendKey) {
-        const from = process.env.RESEND_FROM || "PGxAgent <onboarding@resend.dev>";
-        const r = await fetch("https://api.resend.com/emails", {
-          method: "POST",
-          headers: {"content-type": "application/json", "authorization": `Bearer ${resendKey}`},
-          body: JSON.stringify({from, to: [to], subject, text}),
-          signal: AbortSignal.timeout(15000),
-        });
-        if (!r.ok) {
-          const detail = await r.text().catch(() => "");
-          throw new Error(`Resend API error (${r.status}): ${detail.slice(0, 180)}`);
-        }
-        return;
-      }
-      const nodemailer = require("nodemailer");
-      const transporter = nodemailer.createTransport({
-        service: "gmail",
-        auth: {user: gmailUser, pass: gmailPass},
-        connectionTimeout: 10000,
-        greetingTimeout: 10000,
-        socketTimeout: 10000,
-      });
-      await transporter.sendMail({from: gmailUser, to, subject, text});
-    }
+    const nodemailer = require("nodemailer");
+    const transporter = nodemailer.createTransport({
+      service: "gmail",
+      auth: {user: gmailUser, pass: gmailPass},
+      connectionTimeout: 10000,
+      greetingTimeout: 10000,
+      socketTimeout: 10000,
+    });
+    const sendOtpEmail = ({to, subject, text}) => transporter.sendMail({from: gmailUser, to, subject, text});
 
     const email = req.body.email.trim().toLowerCase();
     const role = req.body.role;
@@ -275,7 +236,7 @@ function createApp({connection, jwtSecret, ai, reportError = () => {}}) {
       const isTimeout = /timeout|ETIMEDOUT/i.test(String(err?.code || err?.message || ""));
       return res.status(502).json({
         error: isTimeout
-          ? "SMTP connection timed out (Render Free blocks SMTP ports 465/587). Add BREVO_API_KEY on PGxAgent-1 to send OTPs over HTTPS."
+          ? "Gmail SMTP connection timed out on Render. Render blocks outbound SMTP ports 465/587 on Free instances (upgrade PGxAgent-1 to Starter to use Gmail SMTP directly)."
           : `Failed to send OTP email: ${err?.message || "email service error"}`,
       });
     }
