@@ -1,0 +1,33 @@
+split,patient_id,source,gene,target_drug,gold,pred,route,abstained,reason
+val,pt_5ef0355943,g1000_pharmcat,CYP2C19,citalopram,alternative,insufficient_data,abstained_no_llm,True,pending_clinical_review:flagged_ssri_training (123 rows)
+val,pt_dab9c3259f,g1000_pharmcat,CYP2C19,escitalopram,alternative,insufficient_data,abstained_no_llm,True,pending_clinical_review:flagged_ssri_training (123 rows)
+val,pt_c768411ca4,g1000_pharmcat,CYP2C19,escitalopram,alternative,insufficient_data,abstained_no_llm,True,pending_clinical_review:flagged_ssri_training (123 rows)
+val,pt_44dd833deb,g1000_pharmcat,CYP2C19,escitalopram,alternative,insufficient_data,abstained_no_llm,True,pending_clinical_review:flagged_ssri_training (123 rows)
+val,pt_2940315155,g1000_pharmcat,CYP2C19,escitalopram,alternative,insufficient_data,abstained_no_llm,True,pending_clinical_review:flagged_ssri_training (123 rows)
+val,pt_23fa02eff4,g1000_pharmcat,CYP2C19,escitalopram,alternative,insufficient_data,abstained_no_llm,True,pending_clinical_review:flagged_ssri_training (123 rows)
+val,pt_45905b253a,g1000_pharmcat,CYP2C19,escitalopram,alternative,insufficient_data,abstained_no_llm,True,pending_clinical_review:flagged_ssri_training (123 rows)
+val,pt_a599e5a3eb,g1000_pharmcat,CYP2C19,escitalopram,alternative,insufficient_data,abstained_no_llm,True,pending_clinical_review:flagged_ssri_training (123 rows)
+val,pt_1267b70918,g1000_pharmcat,CYP2C19,citalopram,alternative,insufficient_data,abstained_no_llm,True,pending_clinical_review:flagged_ssri_training (123 rows)
+val,pt_d3f8d35b42,g1000_pharmcat,CYP2C19,citalopram,alternative,insufficient_data,abstained_no_llm,True,pending_clinical_review:flagged_ssri_training (123 rows)
+val,pt_4166d26eb0,g1000_pharmcat,CYP2C19,citalopram,alternative,insufficient_data,abstained_no_llm,True,pending_clinical_review:flagged_ssri_training (123 rows)
+val,pt_1e038aa349,g1000_pharmcat,CYP2C19,escitalopram,alternative,insufficient_data,abstained_no_llm,True,pending_clinical_review:flagged_ssri_training (123 rows)
+val,pt_b884024238,g1000_pharmcat,CYP2C19,escitalopram,alternative,insufficient_data,abstained_no_llm,True,pending_clinical_review:flagged_ssri_training (123 rows)
+val,pt_57a24f8c66,g1000_pharmcat,CYP2C19,citalopram,alternative,insufficient_data,abstained_no_llm,True,pending_clinical_review:flagged_ssri_training (123 rows)
+val,pt_1326e81ad3,g1000_pharmcat,CYP2C19,escitalopram,alternative,insufficient_data,abstained_no_llm,True,pending_clinical_review:flagged_ssri_training (123 rows)
+val,pt_af365f23b8,cpic_synthetic,CYP2C19,citalopram,alternative,insufficient_data,abstained_no_llm,True,pending_clinical_review:flagged_ssri_training (123 rows)
+val,pt_7cfdd218fb,cpic_synthetic,CYP2C9,warfarin,insufficient_data,standard,deterministic_iwpc_warfarin,False,
+val,pt_bb0f10475d,cpic_synthetic,CYP2C9,warfarin,insufficient_data,standard,deterministic_iwpc_warfarin,False,
+val,pt_1d665f1813,cpic_synthetic,CYP2C9,warfarin,insufficient_data,standard,deterministic_iwpc_warfarin,False,
+val,pt_3214993faf,iwpc_warfarin_real,"CYP2C9, VKORC1",warfarin,higher_dose,standard,deterministic_iwpc_warfarin,False,
+val,pt_d059300e56,iwpc_warfarin_real,"CYP2C9, VKORC1",warfarin,higher_dose,standard,deterministic_iwpc_warfarin,False,
+val,pt_6a28d131b1,iwpc_warfarin_real,"CYP2C9, VKORC1",warfarin,higher_dose,standard,deterministic_iwpc_warfarin,False,
+val,pt_a36f2f69ab,iwpc_warfarin_real,"CYP2C9, VKORC1",warfarin,higher_dose,standard,deterministic_iwpc_warfarin,False,
+val,pt_8d97a4f63e,iwpc_warfarin_real,"CYP2C9, VKORC1",warfarin,higher_dose,standard,deterministic_iwpc_warfarin,False,
+val,pt_9880d80bd8,iwpc_warfarin_real,"CYP2C9, VKORC1",warfarin,higher_dose,standard,deterministic_iwpc_warfarin,False,
+val,pt_423740077b,iwpc_warfarin_real,"CYP2C9, VKORC1",warfarin,higher_dose,standard,deterministic_iwpc_warfarin,False,
+val,pt_00a8aee738,iwpc_warfarin_real,"CYP2C9, VKORC1",warfarin,higher_dose,standard,deterministic_iwpc_warfarin,False,
+val,pt_7dd32f059e,iwpc_warfarin_real,"CYP2C9, VKORC1",warfarin,lower_dose,standard,deterministic_iwpc_warfarin,False,
+val,pt_52f1850c32,iwpc_warfarin_real,"CYP2C9, VKORC1",warfarin,lower_dose,standard,deterministic_iwpc_warfarin,False,
+val,pt_910fde99aa,iwpc_warfarin_real,"CYP2C9, VKORC1",warfarin,lower_dose,standard,deterministic_iwpc_warfarin,False,
+val,pt_0721292a0b,iwpc_warfarin_real,"CYP2C9, VKORC1",warfarin,lower_dose,standard,deterministic_iwpc_warfarin,False,
+val,pt_25140d62b8,iwpc_warfarin_real,"CYP2C9, VKORC1",warfarin,lower_dose,standard,deterministic_iwpc_warfarin,False,

@@ -1,0 +1,106 @@
+{
+  "val": {
+    "total": 387,
+    "correct": 355,
+    "accuracy": 0.9173,
+    "blank_target_drug": 0,
+    "multi_med_blank_target": 0,
+    "by_route": {
+      "deterministic_cpic_rule_engine": {
+        "correct": 305,
+        "total": 305,
+        "accuracy": 1.0
+      },
+      "cpic_missing_call_guard": {
+        "correct": 33,
+        "total": 33,
+        "accuracy": 1.0
+      },
+      "deterministic_iwpc_warfarin": {
+        "correct": 17,
+        "total": 33,
+        "accuracy": 0.5152
+      },
+      "abstained_no_llm": {
+        "correct": 0,
+        "total": 16,
+        "accuracy": 0.0
+      }
+    },
+    "top_error_genes": [
+      {
+        "gene": "CYP2C19",
+        "errors": 16,
+        "total": 258,
+        "err_rate": 0.062
+      },
+      {
+        "gene": "CYP2C9, VKORC1",
+        "errors": 13,
+        "total": 30,
+        "err_rate": 0.4333
+      },
+      {
+        "gene": "CYP2C9",
+        "errors": 3,
+        "total": 3,
+        "err_rate": 1.0
+      }
+    ],
+    "top_abstain_reasons": {
+      "pending_clinical_review:flagged_ssri_training (123 rows)": 16
+    }
+  },
+  "train_v2": {
+    "total": 2737,
+    "correct": 2396,
+    "accuracy": 0.8754,
+    "blank_target_drug": 0,
+    "multi_med_blank_target": 0,
+    "by_route": {
+      "deterministic_cpic_rule_engine": {
+        "correct": 2134,
+        "total": 2134,
+        "accuracy": 1.0
+      },
+      "deterministic_iwpc_warfarin": {
+        "correct": 114,
+        "total": 332,
+        "accuracy": 0.3434
+      },
+      "cpic_missing_call_guard": {
+        "correct": 148,
+        "total": 148,
+        "accuracy": 1.0
+      },
+      "abstained_no_llm": {
+        "correct": 0,
+        "total": 123,
+        "accuracy": 0.0
+      }
+    },
+    "top_error_genes": [
+      {
+        "gene": "CYP2C9, VKORC1",
+        "errors": 206,
+        "total": 320,
+        "err_rate": 0.6438
+      },
+      {
+        "gene": "CYP2C19",
+        "errors": 123,
+        "total": 1844,
+        "err_rate": 0.0667
+      },
+      {
+        "gene": "CYP2C9",
+        "errors": 12,
+        "total": 12,
+        "err_rate": 1.0
+      }
+    ],
+    "top_abstain_reasons": {
+      "pending_clinical_review:flagged_ssri_training (123 rows)": 123
+    }
+  }
+}

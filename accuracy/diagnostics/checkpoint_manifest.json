@@ -1,0 +1,9 @@
+{
+  "preserved_baseline_llm": "checkpoints/sft_t4b_seed42/step_300",
+  "preserved_baseline_adapter_sha256": "08aa724502d89b927940696633776f79ce2fe3e3d25beaa8884fa5a86f6d4cbf",
+  "preserved_iwpc_ridge": "result/PHASE_12_T4D/IWPC_RIDGE_RESEARCH_MODEL.json",
+  "new_warfarin_ensemble": "result/90_plus_optimization/warfarin_best_ensemble.pkl",
+  "new_warfarin_ensemble_sha256": "6ab9857025b504c8145c26b75ef35b470cafbad2f77fb693e7c2a38ab3ecf0c7",
+  "sft_v2_script_ready": "scripts/train_sft_v2_ready.py",
+  "sft_v2_training_status": "BLOCKED_MISSING_CLINICAL_APPROVALS"
+}

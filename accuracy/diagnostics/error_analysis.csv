@@ -1,0 +1,37 @@
+split,patient_id,gene,target_drug,gold,pred,route,reason
+val,pt_5ef0355943,CYP2C19,citalopram,alternative,insufficient_data,abstained_no_llm,pending_clinical_review:flagged_ssri_training (123 rows)
+val,pt_dab9c3259f,CYP2C19,escitalopram,alternative,insufficient_data,abstained_no_llm,pending_clinical_review:flagged_ssri_training (123 rows)
+val,pt_c768411ca4,CYP2C19,escitalopram,alternative,insufficient_data,abstained_no_llm,pending_clinical_review:flagged_ssri_training (123 rows)
+val,pt_44dd833deb,CYP2C19,escitalopram,alternative,insufficient_data,abstained_no_llm,pending_clinical_review:flagged_ssri_training (123 rows)
+val,pt_2940315155,CYP2C19,escitalopram,alternative,insufficient_data,abstained_no_llm,pending_clinical_review:flagged_ssri_training (123 rows)
+val,pt_23fa02eff4,CYP2C19,escitalopram,alternative,insufficient_data,abstained_no_llm,pending_clinical_review:flagged_ssri_training (123 rows)
+val,pt_45905b253a,CYP2C19,escitalopram,alternative,insufficient_data,abstained_no_llm,pending_clinical_review:flagged_ssri_training (123 rows)
+val,pt_a599e5a3eb,CYP2C19,escitalopram,alternative,insufficient_data,abstained_no_llm,pending_clinical_review:flagged_ssri_training (123 rows)
+val,pt_1267b70918,CYP2C19,citalopram,alternative,insufficient_data,abstained_no_llm,pending_clinical_review:flagged_ssri_training (123 rows)
+val,pt_d3f8d35b42,CYP2C19,citalopram,alternative,insufficient_data,abstained_no_llm,pending_clinical_review:flagged_ssri_training (123 rows)
+val,pt_4166d26eb0,CYP2C19,citalopram,alternative,insufficient_data,abstained_no_llm,pending_clinical_review:flagged_ssri_training (123 rows)
+val,pt_1e038aa349,CYP2C19,escitalopram,alternative,insufficient_data,abstained_no_llm,pending_clinical_review:flagged_ssri_training (123 rows)
+val,pt_b884024238,CYP2C19,escitalopram,alternative,insufficient_data,abstained_no_llm,pending_clinical_review:flagged_ssri_training (123 rows)
+val,pt_57a24f8c66,CYP2C19,citalopram,alternative,insufficient_data,abstained_no_llm,pending_clinical_review:flagged_ssri_training (123 rows)
+val,pt_1326e81ad3,CYP2C19,escitalopram,alternative,insufficient_data,abstained_no_llm,pending_clinical_review:flagged_ssri_training (123 rows)
+val,pt_af365f23b8,CYP2C19,citalopram,alternative,insufficient_data,abstained_no_llm,pending_clinical_review:flagged_ssri_training (123 rows)
+val,pt_3214993faf,"CYP2C9, VKORC1",warfarin,higher_dose,standard,deterministic_iwpc_warfarin,
+val,pt_d059300e56,"CYP2C9, VKORC1",warfarin,higher_dose,standard,deterministic_iwpc_warfarin,
+val,pt_6a28d131b1,"CYP2C9, VKORC1",warfarin,higher_dose,standard,deterministic_iwpc_warfarin,
+val,pt_a36f2f69ab,"CYP2C9, VKORC1",warfarin,higher_dose,standard,deterministic_iwpc_warfarin,
+val,pt_8d97a4f63e,"CYP2C9, VKORC1",warfarin,higher_dose,standard,deterministic_iwpc_warfarin,
+val,pt_9880d80bd8,"CYP2C9, VKORC1",warfarin,higher_dose,standard,deterministic_iwpc_warfarin,
+val,pt_423740077b,"CYP2C9, VKORC1",warfarin,higher_dose,standard,deterministic_iwpc_warfarin,
+val,pt_00a8aee738,"CYP2C9, VKORC1",warfarin,higher_dose,standard,deterministic_iwpc_warfarin,
+val,pt_7dd32f059e,"CYP2C9, VKORC1",warfarin,lower_dose,standard,deterministic_iwpc_warfarin,
+val,pt_52f1850c32,"CYP2C9, VKORC1",warfarin,lower_dose,standard,deterministic_iwpc_warfarin,
+val,pt_910fde99aa,"CYP2C9, VKORC1",warfarin,lower_dose,standard,deterministic_iwpc_warfarin,
+val,pt_0721292a0b,"CYP2C9, VKORC1",warfarin,lower_dose,standard,deterministic_iwpc_warfarin,
+val,pt_25140d62b8,"CYP2C9, VKORC1",warfarin,lower_dose,standard,deterministic_iwpc_warfarin,
+val_template_shift,pt_715a0d6f6a,"CYP2C9, VKORC1",warfarin,higher_dose,standard,deterministic_iwpc_warfarin,
+val_template_shift,pt_8128992f02,"CYP2C9, VKORC1",warfarin,higher_dose,standard,deterministic_iwpc_warfarin,
+val_template_shift,pt_1caf962354,"CYP2C9, VKORC1",warfarin,higher_dose,standard,deterministic_iwpc_warfarin,
+val_template_shift,pt_f5394c8449,TPMT,azathioprine,avoid,alternative,deterministic_cpic_rule_engine,CPIC thiopurine guideline: TPMT *3A/*3A (PM) -> alternative.
+val_template_shift,pt_12ebc62fbf,CYP2D6,codeine,alternative,avoid,deterministic_cpic_rule_engine,unique_rule (data/raw/cpic/api_diplotype.json)
+val_template_shift,pt_79f9f86137,CYP2C19,citalopram,avoid,alternative,deterministic_cpic_rule_engine,unique_rule (data/raw/cpic/api_diplotype.json)
+val_template_shift,pt_76564d944f,"CYP2C9, VKORC1",warfarin,lower_dose,standard,deterministic_iwpc_warfarin,

@@ -1,0 +1,34 @@
+{
+  "split_counts": {
+    "train.jsonl": 2573,
+    "train_v2.jsonl": 2737,
+    "val.jsonl": 387,
+    "iwpc_train.jsonl": 3342,
+    "iwpc_val.jsonl": 731,
+    "iwpc_test.jsonl": 1383,
+    "main_test_500.jsonl": 500,
+    "val_subset_100.jsonl": 100,
+    "val_template_shift.jsonl": 60
+  },
+  "split_sha256": {
+    "train.jsonl": "095e8787a068f882655f663a4f0bae708bf890db12d3ea1ceca04fa92065b4b1",
+    "train_v2.jsonl": "053612050cafc7c12bd672bbf334aa5b27c81366e6925a0c2b4ec992cad74f99",
+    "val.jsonl": "7dcf70bb16079d0f475f4023ca045e770ec6a839b3653c868aa7ad6c5761f9a4",
+    "iwpc_train.jsonl": "154d885a01c15a30456792b5c024c4729a257276b181730eee13d0bfb248ade0",
+    "iwpc_val.jsonl": "8acbb954034c758bc588d6e4eb917734b168ce7880d8fd447b8f645552a31ca4",
+    "iwpc_test.jsonl": "a56d224445d1fff767f195602c74567274a56a4f467c5ae529971b18fc5aa559",
+    "main_test_500.jsonl": "029ee7bcc6db992e82d1e54f65521936e74e7339c4d99878062feb83f32fda70",
+    "val_subset_100.jsonl": "3767528fa60111939d36cd55a778fea5a2bc41d9199ced0c7fa6d939bb280277",
+    "val_template_shift.jsonl": "b537035844d28031ee0defd5702ef27c615fe5690edb05551b0be32d6c9056fc"
+  },
+  "patient_id_overlaps": {
+    "train_v2.jsonl__vs__val.jsonl": 0,
+    "train_v2.jsonl__vs__main_test_500.jsonl": 0,
+    "val.jsonl__vs__main_test_500.jsonl": 0,
+    "iwpc_train.jsonl__vs__iwpc_val.jsonl": 0,
+    "iwpc_train.jsonl__vs__iwpc_test.jsonl": 0,
+    "iwpc_val.jsonl__vs__iwpc_test.jsonl": 0,
+    "val_subset_100.jsonl__vs__train_v2.jsonl": 0,
+    "val_template_shift.jsonl__vs__train_v2.jsonl": 0
+  }
+}

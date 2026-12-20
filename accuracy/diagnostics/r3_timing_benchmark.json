@@ -1,0 +1,12 @@
+{
+  "model": "Qwen2.5-3B-Instruct 4-bit NF4 + LoRA r=32 all-linear",
+  "load_sec": 7.79,
+  "micro_steps_timed": 20,
+  "total_20_micro_sec": 82.4,
+  "sec_per_micro_step": 4.12,
+  "sec_per_opt_step_eff16": 65.92,
+  "peak_vram_gb": 5.52,
+  "projected_3_epochs_v3_1630_hours": 5.6,
+  "projected_3_epochs_v2_2737_hours": 9.4,
+  "scratch_cleaned": true
+}
