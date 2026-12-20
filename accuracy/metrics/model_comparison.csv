@@ -1,0 +1,7 @@
+model,split,n,accuracy,macro_f1,false_alert_rate,non_warfarin_acc
+Baseline_Hybrid_Router_main_test_500,main_test_500_historical,500,0.852,0.7991,0.025,0.9333
+Improved_Hybrid_Router_cached_main_test_500,main_test_500_aggregate,500,0.852,0.7991,0.03,0.9442
+Baseline_Hybrid_Router_val,val_n387,387,0.9173,,,
+Improved_Hybrid_Router_val,val_n387,387,0.9251,0.8373,0.0,0.9548
+Baseline_Hybrid_Router_shift,val_template_shift_n60,60,0.7667,,,
+Improved_Hybrid_Router_shift,val_template_shift_n60,60,0.8833,0.8037,0.0,0.9388
