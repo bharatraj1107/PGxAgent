@@ -54,9 +54,18 @@ function models(connection) {
     clinician_review: {type: mixed, default: null},
     review_history: {type: [mixed], default: [], select: false},
   }, {timestamps: true, strict: "throw"});
+  const otpSchema = new mongoose.Schema({
+    email: {type: String, required: true, index: true},
+    role: {type: String, enum: ["clinician", "admin"], required: true},
+    otpHash: {type: String, required: true},
+    attempts: {type: Number, default: 0},
+    used: {type: Boolean, default: false},
+    expiresAt: {type: Date, required: true, index: {expires: 0}},
+  }, {timestamps: true, strict: "throw"});
   return {
     User: connection.models.User || connection.model("User", userSchema),
     Patient: connection.models.Patient || connection.model("Patient", patientSchema),
+    OtpChallenge: connection.models.OtpChallenge || connection.model("OtpChallenge", otpSchema),
   };
 }
 
@@ -78,7 +87,8 @@ function eligibleForReview(assessment) {
 
 function createApp({connection, jwtSecret, ai, reportError = () => {}}) {
   if (!jwtSecret || Buffer.byteLength(jwtSecret) < 32) throw new Error("JWT_SECRET must be at least 32 bytes");
-  const {User, Patient} = models(connection);
+  const {User, Patient, OtpChallenge} = models(connection);
+  const hashOtp = code => crypto.createHash("sha256").update(String(code)).digest("hex");
   const app = express();
   app.disable("x-powered-by");
   app.use(express.json({limit: "64kb"}));
@@ -147,12 +157,71 @@ function createApp({connection, jwtSecret, ai, reportError = () => {}}) {
     loginAttempts.set(pairKey, pairRecord);
     next();
   }
+  app.post("/api/auth/request-otp", limitAuth, wrap(async (req, res) => {
+    if (!fields(req.body, ["name", "email", "role"]) || !str(req.body.name, 120, 1) ||
+        !str(req.body.email, 254, 3) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(req.body.email) ||
+        !["clinician", "admin"].includes(req.body.role)) {
+      return res.status(400).json({error: "Invalid OTP request fields"});
+    }
+    const adminGmail = process.env.ADMIN_GMAIL;
+    const gmailUser = process.env.GMAIL_USER;
+    const gmailPass = process.env.GMAIL_APP_PASSWORD;
+    if (!adminGmail || !gmailUser || !gmailPass) {
+      return res.status(503).json({
+        error: "Admin Gmail OTP email is not configured on the server yet (set ADMIN_GMAIL, GMAIL_USER, and GMAIL_APP_PASSWORD on Render).",
+      });
+    }
+    const email = req.body.email.trim().toLowerCase();
+    const role = req.body.role;
+    const otp = String(crypto.randomInt(100000, 1000000));
+    const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
+    await OtpChallenge.deleteMany({email, role, used: false});
+    await OtpChallenge.create({email, role, otpHash: hashOtp(otp), expiresAt});
+    const nodemailer = require("nodemailer");
+    const transporter = nodemailer.createTransport({
+      service: "gmail",
+      auth: {user: gmailUser, pass: gmailPass},
+    });
+    await transporter.sendMail({
+      from: gmailUser,
+      to: adminGmail,
+      subject: `PGxAgent Approval OTP for ${role} registration`,
+      text:
+        `A user requested PGxAgent ${role} access.\n\n` +
+        `Name: ${req.body.name.trim()}\n` +
+        `Email: ${email}\n` +
+        `Role: ${role}\n` +
+        `Approval OTP: ${otp}\n\n` +
+        `This code expires in 10 minutes. Share it only if you approve this registration.`,
+    });
+    res.json({ok: true, message: "Approval OTP sent to Admin Gmail. Enter the 6-digit OTP to finish registration."});
+  }));
   app.post("/api/auth/register", limitAuth, wrap(async (req, res) => {
-    if (!fields(req.body, ["name", "email", "password"]) || !credentials(req.body) || !str(req.body.name, 120, 1))
+    if (!fields(req.body, ["name", "email", "password", "role", "otp"]) ||
+        !credentials(req.body) || !str(req.body.name, 120, 1))
       return res.status(400).json({error: "Invalid registration fields"});
-    const {name, email, password} = req.body;
-    const user = await User.create({name: name.trim(), email: email.toLowerCase(),
-      passwordHash: await bcrypt.hash(password, 12), credential_version: 2});
+    const role = req.body.role || "researcher";
+    if (!["researcher", "clinician", "admin"].includes(role))
+      return res.status(400).json({error: "Invalid role"});
+    const email = req.body.email.trim().toLowerCase();
+    if (role !== "researcher") {
+      const otp = String(req.body.otp || "").trim();
+      if (!/^\d{6}$/.test(otp))
+        return res.status(400).json({error: "6-digit Admin approval OTP is required for " + role + " registration"});
+      const challenge = await OtpChallenge.findOne({email, role, used: false, expiresAt: {$gt: new Date()}}).sort({createdAt: -1});
+      if (!challenge || challenge.attempts >= 5)
+        return res.status(403).json({error: "Invalid or expired Admin approval OTP"});
+      if (challenge.otpHash !== hashOtp(otp)) {
+        challenge.attempts += 1;
+        await challenge.save();
+        return res.status(403).json({error: "Invalid Admin approval OTP"});
+      }
+      challenge.used = true;
+      await challenge.save();
+    }
+    const {name, password} = req.body;
+    const user = await User.create({name: name.trim(), email,
+      passwordHash: await bcrypt.hash(password, 12), credential_version: 2, role});
     res.status(201).json(issue(user));
   }));
   app.post("/api/auth/login", limitAuth, wrap(async (req, res) => {

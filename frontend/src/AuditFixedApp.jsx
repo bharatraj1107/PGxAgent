@@ -37,7 +37,8 @@ export default function AuditFixedApp() {
     try { return JSON.parse(sessionStorage.getItem("pgx_user_v2") || "null"); } catch { return null; }
   });
   const [authMode, setAuthMode] = useState("login");
-  const [authForm, setAuthForm] = useState({ name: "", email: "", password: "" });
+  const [authForm, setAuthForm] = useState({ name: "", email: "", password: "", role: "researcher", otp: "" });
+  const [otpSentMsg, setOtpSentMsg] = useState("");
   const [patients, setPatients] = useState([]);
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState(null);
@@ -131,14 +132,32 @@ export default function AuditFixedApp() {
     }, 250);
   }
 
+  async function handleRequestOtp() {
+    setStatusMsg("");
+    setOtpSentMsg("");
+    try {
+      const r = await axios.post(`${apiBase}/api/auth/request-otp`, {
+        name: authForm.name,
+        email: authForm.email,
+        role: authForm.role,
+      });
+      setOtpSentMsg(r.data.message || "OTP sent to Admin Gmail.");
+    } catch (err) {
+      setStatusMsg(extractErrorMessage(err, "Could not send Admin OTP"));
+    }
+  }
+
   async function handleAuth(e) {
     e.preventDefault();
     setStatusMsg("");
     setErrorMsg("");
     try {
       const url = authMode === "login" ? "/api/auth/login" : "/api/auth/register";
-      const { name, email, password } = authForm;
-      const r = await axios.post(`${apiBase}${url}`, authMode === "login" ? { email, password } : { name, email, password });
+      const { name, email, password, role, otp } = authForm;
+      const body = authMode === "login"
+        ? { email, password }
+        : (role === "researcher" ? { name, email, password, role } : { name, email, password, role, otp });
+      const r = await axios.post(`${apiBase}${url}`, body);
       sessionStorage.setItem("pgx_token_v2", r.data.token);
       sessionStorage.setItem("pgx_user_v2", JSON.stringify(r.data.user));
       setToken(r.data.token);
@@ -363,17 +382,44 @@ export default function AuditFixedApp() {
             Pharmacogenomics research assessment with evidence retrieval and clinician review.
           </p>
           <div className="tabs">
-            <button className={`tab ${authMode === "login" ? "active" : ""}`} onClick={() => setAuthMode("login")}>Login</button>
-            <button className={`tab ${authMode === "register" ? "active" : ""}`} onClick={() => setAuthMode("register")}>Register researcher</button>
+            <button className={`tab ${authMode === "login" ? "active" : ""}`} onClick={() => { setAuthMode("login"); setStatusMsg(""); setOtpSentMsg(""); }}>Sign In</button>
+            <button className={`tab ${authMode === "register" ? "active" : ""}`} onClick={() => { setAuthMode("register"); setStatusMsg(""); setOtpSentMsg(""); }}>Sign Up (Select Role)</button>
           </div>
           <form onSubmit={handleAuth} style={{ display: "grid", gap: 10 }}>
             {authMode === "register" && (
-              <input placeholder="Full Name" value={authForm.name} onChange={(e) => setAuthForm({ ...authForm, name: e.target.value })} required />
+              <>
+                <input placeholder="Full Name" value={authForm.name} onChange={(e) => setAuthForm({ ...authForm, name: e.target.value })} required />
+                <select
+                  aria-label="Role"
+                  value={authForm.role}
+                  onChange={(e) => { setAuthForm({ ...authForm, role: e.target.value, otp: "" }); setOtpSentMsg(""); setStatusMsg(""); }}
+                  style={{ padding: "8px 10px", borderRadius: 6, background: "#0f172a", color: "#f8fafc", border: "1px solid #334155" }}
+                >
+                  <option value="researcher">Researcher (no OTP required)</option>
+                  <option value="clinician">Clinician (requires Admin Gmail OTP)</option>
+                  <option value="admin">Admin (requires Admin Gmail OTP)</option>
+                </select>
+              </>
             )}
             <input type="email" placeholder="Email" value={authForm.email} onChange={(e) => setAuthForm({ ...authForm, email: e.target.value })} required />
-            <input type="password" placeholder="Password" minLength={12} maxLength={72} value={authForm.password} onChange={(e) => setAuthForm({ ...authForm, password: e.target.value })} required />
+            <input type="password" placeholder="Password (min 12 chars)" minLength={12} maxLength={72} value={authForm.password} onChange={(e) => setAuthForm({ ...authForm, password: e.target.value })} required />
+            {authMode === "register" && authForm.role !== "researcher" && (
+              <>
+                <button className="btn secondary" type="button" onClick={handleRequestOtp}>
+                  Send Approval OTP to Admin Gmail
+                </button>
+                <input
+                  placeholder="6-digit OTP from Admin Gmail"
+                  value={authForm.otp}
+                  onChange={(e) => setAuthForm({ ...authForm, otp: e.target.value.replace(/\D/g, "").slice(0, 6) })}
+                  pattern="\d{6}"
+                  required
+                />
+              </>
+            )}
+            {otpSentMsg && <div style={{ color: "#86efac", fontSize: 12 }}>{otpSentMsg}</div>}
             {statusMsg && <div style={{ color: "#fca5a5", fontSize: 12 }}>{statusMsg}</div>}
-            <button className="btn" type="submit">{authMode === "login" ? "Sign In" : "Create Account"}</button>
+            <button className="btn" type="submit">{authMode === "login" ? "Sign In" : `Create ${authForm.role} Account`}</button>
           </form>
         </div>
       </div>
@@ -404,7 +450,7 @@ export default function AuditFixedApp() {
         <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
           <span style={{ fontSize: 13, color: "#94a3b8" }}>{user?.name || user?.email || "User"} ({user?.role})</span>
           <button className="btn secondary" onClick={() => setShowNewPat(!showNewPat)}>+ Register Patient</button>
-          <button className="btn secondary" onClick={logout}>Logout</button>
+          <button className="btn secondary" onClick={logout}>Sign Out</button>
         </div>
       </header>
 
