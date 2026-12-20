@@ -476,7 +476,11 @@ def assess_patient(payload: PatientPayload) -> dict[str, Any]:
     # Task 2: Zero-leak hybrid routing (IWPC warfarin -> CPIC rules -> LLM fallback)
     hybrid = route_hybrid_assessment(pat, llm_fallback=None)
     if not hybrid.get("abstained") and hybrid.get("route") in ("deterministic_iwpc_warfarin", "deterministic_cpic_rule_engine", "cpic_missing_call_guard"):
-        expected_drug = pat["target_drug"] or (pat["current_medications"][0] if pat["current_medications"] else "unknown")
+        expected_drug = (
+            pat["target_drug"]
+            or hybrid.get("inferred_target_drug")
+            or (pat["current_medications"][0] if pat["current_medications"] else "unknown")
+        )
         gene_key = next(iter(pat["genotype"].keys()), pat["gene"].split(",")[0].strip() if pat["gene"] else "PGX")
         warfarin_ensemble_detail = None
         warfarin_q90_interval = None

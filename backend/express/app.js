@@ -12,6 +12,7 @@ const reference = require("../../shared/reference-model.json");
 
 const schemaVersion = "pgx-assessment.v1";
 const decisionValid = new Ajv().compile(schema);
+const deterministicSources = new Set(["cpic_rule_engine", "iwpc_warfarin", "ridge_warfarin", "ensemble_warfarin"]);
 const issuer = "pgx-research";
 const audience = "pgx-app";
 const object = value => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -72,9 +73,13 @@ function models(connection) {
 }
 
 function validAssessment(value) {
-  return object(value) && value.schema_version === schemaVersion && object(value.model) &&
+  if (!object(value) || value.schema_version !== schemaVersion) return false;
+  const isDeterministic = deterministicSources.has(value.routing_source);
+  const matchesReferenceModel = object(value.model) &&
     value.model.base_model === reference.base_model && value.model.checkpoint === reference.checkpoint &&
-    value.model.adapter_sha256 === reference.adapter_sha256 &&
+    value.model.adapter_sha256 === reference.adapter_sha256;
+  const modelOk = isDeterministic ? (value.model === null || matchesReferenceModel) : matchesReferenceModel;
+  return modelOk &&
     str(value.response, 20000) && textArray(value.review_block_reasons) &&
     ((value.decision === null && value.review_block_reasons.length > 0) || decisionValid(value.decision));
 }
@@ -334,11 +339,18 @@ function createApp({connection, jwtSecret, ai, reportError = () => {}}) {
     payload.past_visits = (p.past_visits || []).map(v => typeof v === "string" ? v : v.date + ": " + v.note);
     const response = await ai.post("/assess", payload, {timeout: 180000});
     if (!validAssessment(response.data)) return res.status(502).json({error: "AI response contract rejected"});
-    const {schema_version, model, routing_source, numeric_dose_mg_week, decision, review_block_reasons, tool_calls, response: text,
+    const {schema_version, model, model_mode, routing_source, numeric_dose_mg_week,
+      warfarin_conformal_q90_half_width_mg_week, warfarin_conformal_interval_q90_mg_week, warfarin_ensemble_detail,
+      decision, review_block_reasons, tool_calls, response: text,
       num_tool_calls, tokens_total, latency_sec, adr_alerts, drug_gene_interactions, evidence_scope,
       subgraph, research_disclaimer} = response.data;
     const latest = {version: crypto.randomUUID(), chart_revision: p.revision, schema_version, model,
-      routing_source: routing_source ?? null, numeric_dose_mg_week: numeric_dose_mg_week ?? null, decision,
+      model_mode: model_mode ?? null,
+      routing_source: routing_source ?? null, numeric_dose_mg_week: numeric_dose_mg_week ?? null,
+      warfarin_conformal_q90_half_width_mg_week: warfarin_conformal_q90_half_width_mg_week ?? null,
+      warfarin_conformal_interval_q90_mg_week: warfarin_conformal_interval_q90_mg_week ?? null,
+      warfarin_ensemble_detail: warfarin_ensemble_detail ?? null,
+      decision,
       review_block_reasons, tool_calls, response: text, num_tool_calls, tokens_total, latency_sec,
       adr_alerts, drug_gene_interactions, evidence_scope, subgraph, research_disclaimer};
     const updated = await Patient.findOneAndUpdate({...chart(req), revision: p.revision},
@@ -364,7 +376,7 @@ function createApp({connection, jwtSecret, ai, reportError = () => {}}) {
       return res.status(422).json({error: "Invalid or uncertain assessment may only be rejected unless overridden with a documented reason"});
     const review = {status: req.body.status, notes: req.body.notes.trim(), reviewed_by: req.user.name,
       reviewer_id: String(req.user._id), reviewed_at: new Date(), assessment_version: assessment.version,
-      adapter_sha256: assessment.model.adapter_sha256,
+      adapter_sha256: assessment.model?.adapter_sha256 ?? null,
       decision_sha256: crypto.createHash("sha256").update(JSON.stringify(assessment.decision)).digest("hex"),
       ...(wantsOverride ? {override: true, override_reason: overrideReason, override_by: req.user.name, override_at: new Date(), overridden_blocks: assessment.review_block_reasons || []} : {})};
     const updated = await Patient.findOneAndUpdate({...chart(req), revision: patient.revision,
