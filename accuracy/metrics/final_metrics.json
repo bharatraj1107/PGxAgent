@@ -1,0 +1,526 @@
+{
+  "val_n387": {
+    "total": 387,
+    "correct": 358,
+    "accuracy": 0.9251,
+    "accuracy_wilson_95": [
+      0.8945,
+      0.9473
+    ],
+    "macro_f1": 0.8373,
+    "non_warfarin": {
+      "correct": 338,
+      "total": 354,
+      "accuracy": 0.9548,
+      "wilson_95": [
+        0.9278,
+        0.972
+      ]
+    },
+    "false_alert": {
+      "k": 0,
+      "n": 237,
+      "rate": 0.0,
+      "wilson_95": [
+        0.0,
+        0.016
+      ]
+    },
+    "dangerous_miss": {
+      "k": 13,
+      "n": 114,
+      "rate": 0.114,
+      "wilson_95": [
+        0.0679,
+        0.1854
+      ]
+    },
+    "by_route": {
+      "deterministic_cpic_rule_engine": {
+        "correct": 305,
+        "total": 305,
+        "accuracy": 1.0
+      },
+      "cpic_missing_call_guard": {
+        "correct": 36,
+        "total": 36,
+        "accuracy": 1.0
+      },
+      "deterministic_iwpc_warfarin": {
+        "correct": 17,
+        "total": 30,
+        "accuracy": 0.5667
+      },
+      "abstained_no_llm": {
+        "correct": 0,
+        "total": 16,
+        "accuracy": 0.0
+      }
+    },
+    "classwise": [
+      {
+        "class": "standard",
+        "precision": 0.948,
+        "recall": 1.0,
+        "f1": 0.9733,
+        "support": 237
+      },
+      {
+        "class": "lower_dose",
+        "precision": 1.0,
+        "recall": 0.878,
+        "f1": 0.9351,
+        "support": 41
+      },
+      {
+        "class": "higher_dose",
+        "precision": 1.0,
+        "recall": 0.3846,
+        "f1": 0.5556,
+        "support": 13
+      },
+      {
+        "class": "avoid",
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 21
+      },
+      {
+        "class": "alternative",
+        "precision": 1.0,
+        "recall": 0.5897,
+        "f1": 0.7419,
+        "support": 39
+      },
+      {
+        "class": "insufficient_data",
+        "precision": 0.6923,
+        "recall": 1.0,
+        "f1": 0.8182,
+        "support": 36
+      }
+    ],
+    "confusion_matrix": [
+      [
+        237,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        5,
+        36,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        8,
+        0,
+        5,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        21,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        23,
+        16
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        36
+      ]
+    ]
+  },
+  "val_template_shift_n60": {
+    "total": 60,
+    "correct": 53,
+    "accuracy": 0.8833,
+    "accuracy_wilson_95": [
+      0.7782,
+      0.9423
+    ],
+    "macro_f1": 0.8037,
+    "non_warfarin": {
+      "correct": 46,
+      "total": 49,
+      "accuracy": 0.9388,
+      "wilson_95": [
+        0.8348,
+        0.979
+      ]
+    },
+    "false_alert": {
+      "k": 0,
+      "n": 6,
+      "rate": 0.0,
+      "wilson_95": [
+        0.0,
+        0.3903
+      ]
+    },
+    "dangerous_miss": {
+      "k": 4,
+      "n": 24,
+      "rate": 0.1667,
+      "wilson_95": [
+        0.0668,
+        0.3585
+      ]
+    },
+    "by_route": {
+      "cpic_missing_call_guard": {
+        "correct": 30,
+        "total": 30,
+        "accuracy": 1.0
+      },
+      "deterministic_cpic_rule_engine": {
+        "correct": 16,
+        "total": 19,
+        "accuracy": 0.8421
+      },
+      "deterministic_iwpc_warfarin": {
+        "correct": 7,
+        "total": 11,
+        "accuracy": 0.6364
+      }
+    },
+    "classwise": [
+      {
+        "class": "standard",
+        "precision": 0.6,
+        "recall": 1.0,
+        "f1": 0.75,
+        "support": 6
+      },
+      {
+        "class": "lower_dose",
+        "precision": 1.0,
+        "recall": 0.8333,
+        "f1": 0.9091,
+        "support": 6
+      },
+      {
+        "class": "higher_dose",
+        "precision": 1.0,
+        "recall": 0.5,
+        "f1": 0.6667,
+        "support": 6
+      },
+      {
+        "class": "avoid",
+        "precision": 0.8,
+        "recall": 0.6667,
+        "f1": 0.7273,
+        "support": 6
+      },
+      {
+        "class": "alternative",
+        "precision": 0.7143,
+        "recall": 0.8333,
+        "f1": 0.7692,
+        "support": 6
+      },
+      {
+        "class": "insufficient_data",
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 30
+      }
+    ],
+    "confusion_matrix": [
+      [
+        6,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        5,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        3,
+        0,
+        3,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        4,
+        2,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        1,
+        5,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        30
+      ]
+    ]
+  },
+  "main_test_500_aggregate_with_frozen_t4b_fallback": {
+    "total": 500,
+    "correct": 426,
+    "accuracy": 0.852,
+    "accuracy_wilson_95": [
+      0.8182,
+      0.8804
+    ],
+    "macro_f1": 0.7991,
+    "non_warfarin": {
+      "correct": 389,
+      "total": 412,
+      "accuracy": 0.9442,
+      "wilson_95": [
+        0.9176,
+        0.9625
+      ]
+    },
+    "false_alert": {
+      "k": 6,
+      "n": 200,
+      "rate": 0.03,
+      "wilson_95": [
+        0.0138,
+        0.0639
+      ]
+    },
+    "dangerous_miss": {
+      "k": 48,
+      "n": 291,
+      "rate": 0.1649,
+      "wilson_95": [
+        0.1267,
+        0.2119
+      ]
+    },
+    "by_route": {
+      "deterministic_cpic_rule_engine": {
+        "correct": 367,
+        "total": 370,
+        "accuracy": 0.9919
+      },
+      "deterministic_iwpc_warfarin": {
+        "correct": 37,
+        "total": 88,
+        "accuracy": 0.4205
+      },
+      "llm_fallback_frozen_t4b": {
+        "correct": 13,
+        "total": 33,
+        "accuracy": 0.3939
+      },
+      "cpic_missing_call_guard": {
+        "correct": 9,
+        "total": 9,
+        "accuracy": 1.0
+      }
+    },
+    "classwise": [
+      {
+        "class": "standard",
+        "precision": 0.8017,
+        "recall": 0.97,
+        "f1": 0.8778,
+        "support": 200
+      },
+      {
+        "class": "lower_dose",
+        "precision": 0.76,
+        "recall": 0.7125,
+        "f1": 0.7355,
+        "support": 80
+      },
+      {
+        "class": "higher_dose",
+        "precision": 0.875,
+        "recall": 0.2188,
+        "f1": 0.35,
+        "support": 32
+      },
+      {
+        "class": "avoid",
+        "precision": 0.8871,
+        "recall": 0.9016,
+        "f1": 0.8943,
+        "support": 61
+      },
+      {
+        "class": "alternative",
+        "precision": 1.0,
+        "recall": 0.8814,
+        "f1": 0.9369,
+        "support": 118
+      },
+      {
+        "class": "insufficient_data",
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 9
+      }
+    ],
+    "confusion_matrix": [
+      [
+        194,
+        5,
+        1,
+        0,
+        0,
+        0
+      ],
+      [
+        23,
+        57,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        25,
+        0,
+        7,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        6,
+        0,
+        55,
+        0,
+        0
+      ],
+      [
+        0,
+        7,
+        0,
+        7,
+        104,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        9
+      ]
+    ]
+  },
+  "router_latency_benchmark": {
+    "n_requests": 387,
+    "mean_ms": 0.03,
+    "median_ms": 0.015,
+    "p95_ms": 0.17,
+    "max_ms": 0.347,
+    "throughput_rps": 33130.2,
+    "http_timeouts_observed": 0,
+    "recommended_client_timeout_sec": 90,
+    "note": "Deterministic routes run in <1 ms in-process with cached CPICRuleEngine; LLM fallback uses 29-57 s on RTX 4050 so HTTP clients must use >=90 s timeout (Express app.js already uses 180 s)."
+  },
+  "training_curves_plotted": false,
+  "warfarin_report": {
+    "ensemble_weights": {
+      "Ridge_sqrt_a50": 0.778,
+      "ElasticNet_sqrt": 0.0,
+      "SVR_RBF_sqrt": 0.0,
+      "RandomForest_sqrt": 0.0,
+      "ExtraTrees_sqrt": 0.222,
+      "GradientBoosting_sqrt": 0.0,
+      "HistGBM_sqrt": 0.0
+    },
+    "best_single_model_by_site_oof_mae": "Ridge_sqrt_a50",
+    "conformal_intervals": {
+      "q80_half_width_mg_week": 14.39,
+      "q80_test_coverage": 0.7795,
+      "q90_half_width_mg_week": 19.65,
+      "q90_test_coverage": 0.8886
+    },
+    "val_ensemble": {
+      "n": 731,
+      "mae_mg_week": 10.098,
+      "rmse_mg_week": 17.462,
+      "r2": 0.2253,
+      "within_20pct": 0.4378,
+      "within_7mg_week": 0.4802,
+      "legacy_3bin_acc": 0.6484,
+      "legacy_3bin_correct": 474,
+      "opposite_direction_errors": 4,
+      "borderline_errors_within_5mg": 134,
+      "total_bin_errors": 257
+    },
+    "test_locked_ensemble": {
+      "n": 1383,
+      "mae_mg_week": 10.044,
+      "rmse_mg_week": 14.031,
+      "r2": 0.3105,
+      "within_20pct": 0.3962,
+      "within_7mg_week": 0.4346,
+      "legacy_3bin_acc": 0.6356,
+      "legacy_3bin_correct": 879,
+      "opposite_direction_errors": 4,
+      "borderline_errors_within_5mg": 267,
+      "total_bin_errors": 504
+    },
+    "test_locked_best_single": {
+      "n": 1383,
+      "mae_mg_week": 10.04,
+      "rmse_mg_week": 14.069,
+      "r2": 0.3068,
+      "within_20pct": 0.4006,
+      "within_7mg_week": 0.4469,
+      "legacy_3bin_acc": 0.6421,
+      "legacy_3bin_correct": 888,
+      "opposite_direction_errors": 2,
+      "borderline_errors_within_5mg": 263,
+      "total_bin_errors": 495
+    },
+    "clinical_ceiling_note": "The IWPC 2009 NEJM pharmacogenetic formula achieves R^2 ~0.43-0.47 on multi-ethnic stable doses; the remaining variance is irreducible biological/environmental noise (dietary vitamin K, adherence, unmeasured CYP4F2/GGCX variants, comorbidities). With MAE ~8-9 mg/week and hard 3-bin cutoffs at 21 and 49 mg/week, ~30-35% of patients lie near a bin boundary, mathematically capping hard 3-bin classification around ~65-72% without artificially widening tolerances."
+  }
+}

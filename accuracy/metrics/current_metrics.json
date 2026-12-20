@@ -1,0 +1,131 @@
+{
+  "updated": "2026-12-20",
+  "hybrid_val_n387": {
+    "accuracy": 0.9251,
+    "correct": 358,
+    "total": 387,
+    "macro_f1": 0.8373,
+    "false_alert_rate": 0.0
+  },
+  "hybrid_val_template_shift_n60": {
+    "strict_accuracy": 0.8833,
+    "strict_correct": 53,
+    "total": 60,
+    "strict_macro_f1": 0.8037,
+    "avoid_alt_equiv_accuracy": 0.9333,
+    "avoid_alt_equiv_correct": 56,
+    "false_alert_rate": 0.0
+  },
+  "hybrid_main_test_500_frozen": {
+    "accuracy": 0.852,
+    "correct": 426,
+    "total": 500,
+    "macro_f1": 0.7991,
+    "non_warfarin_acc": 0.9442,
+    "false_alert": {
+      "k": 6,
+      "n": 200,
+      "rate": 0.03,
+      "wilson_95": [
+        0.0138,
+        0.0639
+      ]
+    },
+    "dangerous_miss_standard_incl_higher_dose": {
+      "k": 48,
+      "n": 291,
+      "rate": 0.1649,
+      "wilson_95": [
+        0.1267,
+        0.2119
+      ]
+    },
+    "dangerous_miss_excl_higher_dose": {
+      "k": 23,
+      "n": 259,
+      "rate": 0.0888
+    },
+    "by_route": {
+      "deterministic_cpic_rule_engine": {
+        "correct": 367,
+        "total": 370,
+        "accuracy": 0.9919
+      },
+      "deterministic_iwpc_warfarin": {
+        "correct": 37,
+        "total": 88,
+        "accuracy": 0.4205
+      },
+      "llm_fallback_frozen_t4b": {
+        "correct": 13,
+        "total": 33,
+        "accuracy": 0.3939
+      },
+      "cpic_missing_call_guard": {
+        "correct": 9,
+        "total": 9,
+        "accuracy": 1.0
+      }
+    }
+  },
+  "standalone_t4b_step300": {
+    "seen_val_subset_100": 0.72,
+    "shifted_pooled_n89": 0.7079,
+    "shifted_val_60": 0.65,
+    "fallback_n33": 0.3939,
+    "evidence_correct_n33": 1.0,
+    "json_compliant_n33": 1.0
+  },
+  "warfarin_iwpc_test": {
+    "formula_complete_n1024": {
+      "mae": 9.7,
+      "r2": 0.3926,
+      "acc_3bin": 0.6621,
+      "opp_dir": 1
+    },
+    "ridge_sqrt_a50_n1383": {
+      "n": 1383,
+      "mae_mg_week": 10.04,
+      "rmse_mg_week": 14.069,
+      "r2": 0.3068,
+      "within_20pct": 0.4006,
+      "within_7mg_week": 0.4469,
+      "legacy_3bin_acc": 0.6421,
+      "legacy_3bin_correct": 888,
+      "opposite_direction_errors": 2,
+      "borderline_errors_within_5mg": 263,
+      "total_bin_errors": 495
+    },
+    "slsqp_ensemble_n1383": {
+      "n": 1383,
+      "mae_mg_week": 10.044,
+      "rmse_mg_week": 14.031,
+      "r2": 0.3105,
+      "within_20pct": 0.3962,
+      "within_7mg_week": 0.4346,
+      "legacy_3bin_acc": 0.6356,
+      "legacy_3bin_correct": 879,
+      "opposite_direction_errors": 4,
+      "borderline_errors_within_5mg": 267,
+      "total_bin_errors": 504
+    },
+    "conformal_intervals": {
+      "q80_half_width_mg_week": 14.39,
+      "q80_test_coverage": 0.7795,
+      "q90_half_width_mg_week": 19.65,
+      "q90_test_coverage": 0.8886
+    }
+  },
+  "router_latency": {
+    "n_requests": 387,
+    "mean_ms": 0.03,
+    "median_ms": 0.015,
+    "p95_ms": 0.17,
+    "max_ms": 0.347,
+    "throughput_rps": 33130.2,
+    "http_timeouts_observed": 0,
+    "recommended_client_timeout_sec": 90,
+    "note": "Deterministic routes run in <1 ms in-process with cached CPICRuleEngine; LLM fallback uses 29-57 s on RTX 4050 so HTTP clients must use >=90 s timeout (Express app.js already uses 180 s)."
+  },
+  "pytest_status": "102 passed, 19 skipped, 0 failed"
+}

@@ -1,0 +1,156 @@
+{
+  "source_files": {
+    "hybrid_500_final_exact": "result/16_FINAL_REPORT/hybrid_500_final_exact.json",
+    "llm_fallback_33_preds": "result/16_FINAL_REPORT/llm_fallback_33_preds.jsonl",
+    "evaluation_metrics": "result/03_EVALUATION_RESULTS/evaluation_metrics.csv",
+    "checkpoint_comparison": "result/02_TRAINING_RESULTS/checkpoint_comparison.csv",
+    "project_summary": "docs/PROJECT_SUMMARY_FROM_CSVS.md"
+  },
+  "historical_frozen_main_test_500": {
+    "total_cases": 500,
+    "correct": 426,
+    "accuracy": 0.852,
+    "macro_f1": 0.7991,
+    "non_warfarin_structured_n420": {
+      "correct": 392,
+      "total": 420,
+      "accuracy": 0.9333
+    },
+    "by_routing_source": {
+      "cpic_rule_engine": {
+        "correct": 376,
+        "total": 379,
+        "accuracy": 0.9921
+      },
+      "iwpc_warfarin": {
+        "correct": 24,
+        "total": 54,
+        "accuracy": 0.4444
+      },
+      "llm_fallback": {
+        "correct": 13,
+        "total": 33,
+        "accuracy": 0.3939
+      },
+      "ridge_warfarin": {
+        "correct": 13,
+        "total": 34,
+        "accuracy": 0.3824
+      }
+    },
+    "false_alert": {
+      "k": 5,
+      "n": 200,
+      "rate": 0.025,
+      "wilson_95": [
+        0.0107,
+        0.0572
+      ]
+    },
+    "dangerous_miss": {
+      "k": 23,
+      "n": 259,
+      "rate": 0.0888,
+      "wilson_95": [
+        0.0599,
+        0.1297
+      ]
+    },
+    "higher_dose_recall": {
+      "k": 7,
+      "n": 32,
+      "rate": 0.2188
+    },
+    "higher_dose_to_lower_dose_errors": 0,
+    "warfarin_numeric_summary_iwpc_test_n80": {
+      "mae_mg_week": 14.53,
+      "opposite_direction_errors": 0,
+      "borderline_within_5mg_of_cutoff": 26,
+      "total_bin_errors": 46
+    }
+  },
+  "llm_fallback_n33_summary": {
+    "correct": 13,
+    "total": 33,
+    "accuracy": 0.3939,
+    "evidence_correct": "33/33",
+    "schema_compliant": "33/33",
+    "latency_sec_min": 29.17,
+    "latency_sec_median": 37.42,
+    "latency_sec_max": 57.12
+  },
+  "standalone_llm_t4b_step300": {
+    "seen_template_val_subset_100": {
+      "accuracy": 0.72,
+      "macro_f1": 0.593,
+      "dangerous_miss_rate": 0.0,
+      "false_alert_rate": 0.3529,
+      "higher_dose_recall": 0.0
+    },
+    "shifted_dev_n89": {
+      "correct": 63,
+      "total": 89,
+      "accuracy": 0.7079,
+      "dangerous_miss_rate": 0.038,
+      "false_alert_rate": 0.3
+    }
+  },
+  "live_http_check_reported": {
+    "completed_correct": 38,
+    "completed_total": 39,
+    "accuracy": 0.9744,
+    "timeouts": 1,
+    "total_requests": 40,
+    "timeout_reason": "LLM fallback exceeded 20s client timeout (actual T4b latency 29.2-57.1s)"
+  },
+  "backups": {
+    "backend/fastapi/hybrid_router.py": {
+      "exists": true,
+      "size_bytes": 9015,
+      "sha256": "fd59da73976a96a3a879a06917aab2a8a1a70f435363b14ba55746f823b2077b",
+      "backup_path": "result/90_plus_optimization/backups/hybrid_router.py"
+    },
+    "backend/fastapi/main.py": {
+      "exists": true,
+      "size_bytes": 21118,
+      "sha256": "9d36d1fbb4ade089a9fe74ec7703a7a160aaa0fba4d08ac611d1869c2931abcf",
+      "backup_path": "result/90_plus_optimization/backups/main.py"
+    },
+    "backend/fastapi/safety_config.json": {
+      "exists": true,
+      "size_bytes": 2778,
+      "sha256": "dc530205133d22745b00c9bd83c5e8c54afdf070a91ddf916ddc3834c887f4a2",
+      "backup_path": "result/90_plus_optimization/backups/safety_config.json"
+    },
+    "backend/fastapi/scope.json": {
+      "exists": true,
+      "size_bytes": 3321,
+      "sha256": "fe578cc9c6c2f946700ed769fe5b5f3f7cbb8d9216760d6f8a7a50cd4811f99d",
+      "backup_path": "result/90_plus_optimization/backups/scope.json"
+    },
+    "tools/cpic_rule_engine.py": {
+      "exists": true,
+      "size_bytes": 37403,
+      "sha256": "6434fb167d680cb8fabaaaf3d5001eb6f34feea7fdbe07f21f53d9a4144c611e",
+      "backup_path": "result/90_plus_optimization/backups/cpic_rule_engine.py"
+    },
+    "tools/warfarin_tool.py": {
+      "exists": true,
+      "size_bytes": 2902,
+      "sha256": "14af91095da13f4cd520a23495308b60bb68cc646220dcb8f783cc78a4aa65b9",
+      "backup_path": "result/90_plus_optimization/backups/warfarin_tool.py"
+    },
+    "result/PHASE_12_T4D/IWPC_RIDGE_RESEARCH_MODEL.json": {
+      "exists": true,
+      "size_bytes": 2469,
+      "sha256": "04b3fec09e55bab3fe37b393a3bccecc9df127447cb301eeaaadde8cb31e537e",
+      "backup_path": "result/90_plus_optimization/backups/IWPC_RIDGE_RESEARCH_MODEL.json"
+    },
+    "start_services.ps1": {
+      "exists": true,
+      "size_bytes": 3268,
+      "sha256": "3d8d0acbe2af639bfe4e6e170d5841db919fd4f3cd6459ac39a90d9ac4a36129",
+      "backup_path": "result/90_plus_optimization/backups/start_services.ps1"
+    }
+  }
+}

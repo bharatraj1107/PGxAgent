@@ -1,0 +1,58 @@
+{
+  "ensemble_weights": {
+    "Ridge_sqrt_a50": 0.778,
+    "ElasticNet_sqrt": 0.0,
+    "SVR_RBF_sqrt": 0.0,
+    "RandomForest_sqrt": 0.0,
+    "ExtraTrees_sqrt": 0.222,
+    "GradientBoosting_sqrt": 0.0,
+    "HistGBM_sqrt": 0.0
+  },
+  "best_single_model_by_site_oof_mae": "Ridge_sqrt_a50",
+  "conformal_intervals": {
+    "q80_half_width_mg_week": 14.39,
+    "q80_test_coverage": 0.7795,
+    "q90_half_width_mg_week": 19.65,
+    "q90_test_coverage": 0.8886
+  },
+  "val_ensemble": {
+    "n": 731,
+    "mae_mg_week": 10.098,
+    "rmse_mg_week": 17.462,
+    "r2": 0.2253,
+    "within_20pct": 0.4378,
+    "within_7mg_week": 0.4802,
+    "legacy_3bin_acc": 0.6484,
+    "legacy_3bin_correct": 474,
+    "opposite_direction_errors": 4,
+    "borderline_errors_within_5mg": 134,
+    "total_bin_errors": 257
+  },
+  "test_locked_ensemble": {
+    "n": 1383,
+    "mae_mg_week": 10.044,
+    "rmse_mg_week": 14.031,
+    "r2": 0.3105,
+    "within_20pct": 0.3962,
+    "within_7mg_week": 0.4346,
+    "legacy_3bin_acc": 0.6356,
+    "legacy_3bin_correct": 879,
+    "opposite_direction_errors": 4,
+    "borderline_errors_within_5mg": 267,
+    "total_bin_errors": 504
+  },
+  "test_locked_best_single": {
+    "n": 1383,
+    "mae_mg_week": 10.04,
+    "rmse_mg_week": 14.069,
+    "r2": 0.3068,
+    "within_20pct": 0.4006,
+    "within_7mg_week": 0.4469,
+    "legacy_3bin_acc": 0.6421,
+    "legacy_3bin_correct": 888,
+    "opposite_direction_errors": 2,
+    "borderline_errors_within_5mg": 263,
+    "total_bin_errors": 495
+  },
+  "clinical_ceiling_note": "The IWPC 2009 NEJM pharmacogenetic formula achieves R^2 ~0.43-0.47 on multi-ethnic stable doses; the remaining variance is irreducible biological/environmental noise (dietary vitamin K, adherence, unmeasured CYP4F2/GGCX variants, comorbidities). With MAE ~8-9 mg/week and hard 3-bin cutoffs at 21 and 49 mg/week, ~30-35% of patients lie near a bin boundary, mathematically capping hard 3-bin classification around ~65-72% without artificially widening tolerances."
+}
