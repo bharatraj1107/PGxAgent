@@ -56,7 +56,8 @@ function models(connection) {
   }, {timestamps: true, strict: "throw"});
   const otpSchema = new mongoose.Schema({
     email: {type: String, required: true, index: true},
-    role: {type: String, enum: ["clinician", "admin"], required: true},
+    purpose: {type: String, enum: ["email_verify", "admin_approval"], required: true},
+    role: {type: String, enum: ["researcher", "clinician", "admin"], required: true},
     otpHash: {type: String, required: true},
     attempts: {type: Number, default: 0},
     used: {type: Boolean, default: false},
@@ -157,6 +158,54 @@ function createApp({connection, jwtSecret, ai, reportError = () => {}}) {
     loginAttempts.set(pairKey, pairRecord);
     next();
   }
+  const sendGmailOtp = async ({to, subject, text}) => {
+    const gmailUser = process.env.GMAIL_USER;
+    const gmailPass = process.env.GMAIL_APP_PASSWORD;
+    if (!gmailUser || !gmailPass) {
+      return {ok: false, error: "Gmail SMTP is not configured on the server yet (set GMAIL_USER and GMAIL_APP_PASSWORD on Render)."};
+    }
+    const nodemailer = require("nodemailer");
+    const transporter = nodemailer.createTransport({
+      service: "gmail",
+      auth: {user: gmailUser, pass: gmailPass},
+    });
+    await transporter.sendMail({from: gmailUser, to, subject, text});
+    return {ok: true};
+  };
+  const verifyOtpChallenge = async ({email, purpose, role, code}) => {
+    const otp = String(code || "").trim();
+    if (!/^\d{6}$/.test(otp)) return {ok: false, status: 400, error: "Valid 6-digit OTP is required for " + purpose};
+    const challenge = await OtpChallenge.findOne({email, purpose, role, used: false, expiresAt: {$gt: new Date()}}).sort({createdAt: -1});
+    if (!challenge || challenge.attempts >= 5) return {ok: false, status: 403, error: "Invalid or expired OTP (" + purpose + ")"};
+    if (challenge.otpHash !== hashOtp(otp)) {
+      challenge.attempts += 1;
+      await challenge.save();
+      return {ok: false, status: 403, error: "Invalid OTP (" + purpose + ")"};
+    }
+    challenge.used = true;
+    await challenge.save();
+    return {ok: true};
+  };
+  app.post("/api/auth/request-email-otp", limitAuth, wrap(async (req, res) => {
+    if (!fields(req.body, ["name", "email", "role"]) || !str(req.body.name, 120, 1) ||
+        !str(req.body.email, 254, 3) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(req.body.email) ||
+        !["researcher", "clinician", "admin"].includes(req.body.role)) {
+      return res.status(400).json({error: "Invalid email OTP request fields"});
+    }
+    const email = req.body.email.trim().toLowerCase();
+    const role = req.body.role;
+    const otp = String(crypto.randomInt(100000, 1000000));
+    const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
+    await OtpChallenge.deleteMany({email, purpose: "email_verify", role, used: false});
+    await OtpChallenge.create({email, purpose: "email_verify", role, otpHash: hashOtp(otp), expiresAt});
+    const sent = await sendGmailOtp({
+      to: email,
+      subject: "PGxAgent Email Verification OTP",
+      text: `Hello ${req.body.name.trim()},\n\nYour PGxAgent email verification OTP is: ${otp}\n\nThis code expires in 10 minutes.`,
+    });
+    if (!sent.ok) return res.status(503).json({error: sent.error});
+    res.json({ok: true, message: "Verification OTP sent to your email."});
+  }));
   app.post("/api/auth/request-otp", limitAuth, wrap(async (req, res) => {
     if (!fields(req.body, ["name", "email", "role"]) || !str(req.body.name, 120, 1) ||
         !str(req.body.email, 254, 3) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(req.body.email) ||
@@ -164,26 +213,18 @@ function createApp({connection, jwtSecret, ai, reportError = () => {}}) {
       return res.status(400).json({error: "Invalid OTP request fields"});
     }
     const adminGmail = process.env.ADMIN_GMAIL;
-    const gmailUser = process.env.GMAIL_USER;
-    const gmailPass = process.env.GMAIL_APP_PASSWORD;
-    if (!adminGmail || !gmailUser || !gmailPass) {
+    if (!adminGmail) {
       return res.status(503).json({
-        error: "Admin Gmail OTP email is not configured on the server yet (set ADMIN_GMAIL, GMAIL_USER, and GMAIL_APP_PASSWORD on Render).",
+        error: "Admin Gmail is not configured on the server yet (set ADMIN_GMAIL, GMAIL_USER, and GMAIL_APP_PASSWORD on Render).",
       });
     }
     const email = req.body.email.trim().toLowerCase();
     const role = req.body.role;
     const otp = String(crypto.randomInt(100000, 1000000));
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
-    await OtpChallenge.deleteMany({email, role, used: false});
-    await OtpChallenge.create({email, role, otpHash: hashOtp(otp), expiresAt});
-    const nodemailer = require("nodemailer");
-    const transporter = nodemailer.createTransport({
-      service: "gmail",
-      auth: {user: gmailUser, pass: gmailPass},
-    });
-    await transporter.sendMail({
-      from: gmailUser,
+    await OtpChallenge.deleteMany({email, purpose: "admin_approval", role, used: false});
+    await OtpChallenge.create({email, purpose: "admin_approval", role, otpHash: hashOtp(otp), expiresAt});
+    const sent = await sendGmailOtp({
       to: adminGmail,
       subject: `PGxAgent Approval OTP for ${role} registration`,
       text:
@@ -194,30 +235,24 @@ function createApp({connection, jwtSecret, ai, reportError = () => {}}) {
         `Approval OTP: ${otp}\n\n` +
         `This code expires in 10 minutes. Share it only if you approve this registration.`,
     });
+    if (!sent.ok) return res.status(503).json({error: sent.error});
     res.json({ok: true, message: "Approval OTP sent to Admin Gmail. Enter the 6-digit OTP to finish registration."});
   }));
   app.post("/api/auth/register", limitAuth, wrap(async (req, res) => {
-    if (!fields(req.body, ["name", "email", "password", "role", "otp"]) ||
+    if (!fields(req.body, ["name", "email", "password", "role", "emailOtp", "otp"]) ||
         !credentials(req.body) || !str(req.body.name, 120, 1))
       return res.status(400).json({error: "Invalid registration fields"});
     const role = req.body.role || "researcher";
     if (!["researcher", "clinician", "admin"].includes(role))
       return res.status(400).json({error: "Invalid role"});
     const email = req.body.email.trim().toLowerCase();
+    // OTP 1: verify user's own email for ALL roles
+    const emailCheck = await verifyOtpChallenge({email, purpose: "email_verify", role, code: req.body.emailOtp});
+    if (!emailCheck.ok) return res.status(emailCheck.status).json({error: emailCheck.error});
+    // OTP 2: verify Admin Gmail approval OTP for clinician / admin
     if (role !== "researcher") {
-      const otp = String(req.body.otp || "").trim();
-      if (!/^\d{6}$/.test(otp))
-        return res.status(400).json({error: "6-digit Admin approval OTP is required for " + role + " registration"});
-      const challenge = await OtpChallenge.findOne({email, role, used: false, expiresAt: {$gt: new Date()}}).sort({createdAt: -1});
-      if (!challenge || challenge.attempts >= 5)
-        return res.status(403).json({error: "Invalid or expired Admin approval OTP"});
-      if (challenge.otpHash !== hashOtp(otp)) {
-        challenge.attempts += 1;
-        await challenge.save();
-        return res.status(403).json({error: "Invalid Admin approval OTP"});
-      }
-      challenge.used = true;
-      await challenge.save();
+      const adminCheck = await verifyOtpChallenge({email, purpose: "admin_approval", role, code: req.body.otp});
+      if (!adminCheck.ok) return res.status(adminCheck.status).json({error: adminCheck.error});
     }
     const {name, password} = req.body;
     const user = await User.create({name: name.trim(), email,
