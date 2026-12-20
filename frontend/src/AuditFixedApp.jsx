@@ -37,8 +37,7 @@ export default function AuditFixedApp() {
     try { return JSON.parse(sessionStorage.getItem("pgx_user_v2") || "null"); } catch { return null; }
   });
   const [authMode, setAuthMode] = useState("login");
-  const [authForm, setAuthForm] = useState({ name: "", email: "", password: "", role: "researcher", emailOtp: "", otp: "" });
-  const [emailOtpMsg, setEmailOtpMsg] = useState("");
+  const [authForm, setAuthForm] = useState({ name: "", email: "", password: "", role: "researcher", email_otp: "", admin_otp: "" });
   const [otpSentMsg, setOtpSentMsg] = useState("");
   const [patients, setPatients] = useState([]);
   const [search, setSearch] = useState("");
@@ -133,21 +132,6 @@ export default function AuditFixedApp() {
     }, 250);
   }
 
-  async function handleRequestEmailOtp() {
-    setStatusMsg("");
-    setEmailOtpMsg("");
-    try {
-      const r = await axios.post(`${apiBase}/api/auth/request-email-otp`, {
-        name: authForm.name,
-        email: authForm.email,
-        role: authForm.role,
-      });
-      setEmailOtpMsg(r.data.message || "Email verification OTP sent.");
-    } catch (err) {
-      setStatusMsg(extractErrorMessage(err, "Could not send email verification OTP"));
-    }
-  }
-
   async function handleRequestOtp() {
     setStatusMsg("");
     setOtpSentMsg("");
@@ -156,10 +140,11 @@ export default function AuditFixedApp() {
         name: authForm.name,
         email: authForm.email,
         role: authForm.role,
+        purpose: authForm.role === "researcher" ? "email_verify" : "both",
       });
-      setOtpSentMsg(r.data.message || "OTP sent to Admin Gmail.");
+      setOtpSentMsg(r.data.message || "OTP sent.");
     } catch (err) {
-      setStatusMsg(extractErrorMessage(err, "Could not send Admin OTP"));
+      setStatusMsg(extractErrorMessage(err, "Could not send OTP"));
     }
   }
 
@@ -169,10 +154,12 @@ export default function AuditFixedApp() {
     setErrorMsg("");
     try {
       const url = authMode === "login" ? "/api/auth/login" : "/api/auth/register";
-      const { name, email, password, role, emailOtp, otp } = authForm;
+      const { name, email, password, role, email_otp, admin_otp } = authForm;
       const body = authMode === "login"
         ? { email, password }
-        : (role === "researcher" ? { name, email, password, role, emailOtp } : { name, email, password, role, emailOtp, otp });
+        : (role === "researcher"
+          ? { name, email, password, role, email_otp }
+          : { name, email, password, role, email_otp, admin_otp });
       const r = await axios.post(`${apiBase}${url}`, body);
       sessionStorage.setItem("pgx_token_v2", r.data.token);
       sessionStorage.setItem("pgx_user_v2", JSON.stringify(r.data.user));
@@ -408,10 +395,10 @@ export default function AuditFixedApp() {
                 <select
                   aria-label="Role"
                   value={authForm.role}
-                  onChange={(e) => { setAuthForm({ ...authForm, role: e.target.value, otp: "" }); setOtpSentMsg(""); setStatusMsg(""); }}
+                  onChange={(e) => { setAuthForm({ ...authForm, role: e.target.value, email_otp: "", admin_otp: "" }); setOtpSentMsg(""); setStatusMsg(""); }}
                   style={{ padding: "8px 10px", borderRadius: 6, background: "#0f172a", color: "#f8fafc", border: "1px solid #334155" }}
                 >
-                  <option value="researcher">Researcher (Email OTP only)</option>
+                  <option value="researcher">Researcher (Email OTP)</option>
                   <option value="clinician">Clinician (Email OTP + Admin Gmail OTP)</option>
                   <option value="admin">Admin (Email OTP + Admin Gmail OTP)</option>
                 </select>
@@ -421,31 +408,25 @@ export default function AuditFixedApp() {
             <input type="password" placeholder="Password (min 12 chars)" minLength={12} maxLength={72} value={authForm.password} onChange={(e) => setAuthForm({ ...authForm, password: e.target.value })} required />
             {authMode === "register" && (
               <>
-                <button className="btn secondary" type="button" onClick={handleRequestEmailOtp}>
-                  1. Send Verification OTP to My Email
-                </button>
-                <input
-                  placeholder="6-digit Email Verification OTP"
-                  value={authForm.emailOtp}
-                  onChange={(e) => setAuthForm({ ...authForm, emailOtp: e.target.value.replace(/\D/g, "").slice(0, 6) })}
-                  pattern="\d{6}"
-                  required
-                />
-                {emailOtpMsg && <div style={{ color: "#86efac", fontSize: 12 }}>{emailOtpMsg}</div>}
-              </>
-            )}
-            {authMode === "register" && authForm.role !== "researcher" && (
-              <>
                 <button className="btn secondary" type="button" onClick={handleRequestOtp}>
-                  2. Send Role Approval OTP to Admin Gmail
+                  {authForm.role === "researcher" ? "Send Email Verification OTP" : "Send Both OTPs (Your Gmail + Admin Gmail)"}
                 </button>
                 <input
-                  placeholder="6-digit Role Approval OTP from Admin Gmail"
-                  value={authForm.otp}
-                  onChange={(e) => setAuthForm({ ...authForm, otp: e.target.value.replace(/\D/g, "").slice(0, 6) })}
+                  placeholder="6-digit Email Verification OTP (your Gmail)"
+                  value={authForm.email_otp}
+                  onChange={(e) => setAuthForm({ ...authForm, email_otp: e.target.value.replace(/\D/g, "").slice(0, 6) })}
                   pattern="\d{6}"
                   required
                 />
+                {authForm.role !== "researcher" && (
+                  <input
+                    placeholder="6-digit Role Approval OTP (from Admin Gmail)"
+                    value={authForm.admin_otp}
+                    onChange={(e) => setAuthForm({ ...authForm, admin_otp: e.target.value.replace(/\D/g, "").slice(0, 6) })}
+                    pattern="\d{6}"
+                    required
+                  />
+                )}
               </>
             )}
             {otpSentMsg && <div style={{ color: "#86efac", fontSize: 12 }}>{otpSentMsg}</div>}
