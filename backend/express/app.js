@@ -171,60 +171,113 @@ function createApp({connection, jwtSecret, ai, reportError = () => {}}) {
       return res.status(400).json({error: "Invalid OTP request fields"});
     }
     const adminGmail = process.env.ADMIN_GMAIL || "bharatrajbaskar007@gmail.com";
+    const brevoKey = process.env.BREVO_API_KEY;
+    const resendKey = process.env.RESEND_API_KEY;
     const gmailUser = process.env.GMAIL_USER;
     const gmailPass = process.env.GMAIL_APP_PASSWORD;
-    if (!gmailUser || !gmailPass) {
+    const hasHttpsMail = Boolean(brevoKey || resendKey);
+    const hasSmtp = Boolean(gmailUser && gmailPass);
+    if (!hasHttpsMail && !hasSmtp) {
       return res.status(503).json({
-        error: "Gmail OTP sender is not configured on the server yet (set GMAIL_USER and GMAIL_APP_PASSWORD on Render).",
+        error: "OTP email sender is not configured (set BREVO_API_KEY on Render Free, or GMAIL_USER and GMAIL_APP_PASSWORD locally).",
       });
     }
+
+    async function sendOtpEmail({to, subject, text}) {
+      if (brevoKey) {
+        const senderEmail = (process.env.BREVO_SENDER_EMAIL || gmailUser || adminGmail).trim();
+        const r = await fetch("https://api.brevo.com/v3/smtp/email", {
+          method: "POST",
+          headers: {"accept": "application/json", "content-type": "application/json", "api-key": brevoKey},
+          body: JSON.stringify({
+            sender: {name: "PGxAgent", email: senderEmail},
+            to: [{email: to}],
+            subject,
+            textContent: text,
+          }),
+          signal: AbortSignal.timeout(15000),
+        });
+        if (!r.ok) {
+          const detail = await r.text().catch(() => "");
+          throw new Error(`Brevo API error (${r.status}): ${detail.slice(0, 180)}`);
+        }
+        return;
+      }
+      if (resendKey) {
+        const from = process.env.RESEND_FROM || "PGxAgent <onboarding@resend.dev>";
+        const r = await fetch("https://api.resend.com/emails", {
+          method: "POST",
+          headers: {"content-type": "application/json", "authorization": `Bearer ${resendKey}`},
+          body: JSON.stringify({from, to: [to], subject, text}),
+          signal: AbortSignal.timeout(15000),
+        });
+        if (!r.ok) {
+          const detail = await r.text().catch(() => "");
+          throw new Error(`Resend API error (${r.status}): ${detail.slice(0, 180)}`);
+        }
+        return;
+      }
+      const nodemailer = require("nodemailer");
+      const transporter = nodemailer.createTransport({
+        service: "gmail",
+        auth: {user: gmailUser, pass: gmailPass},
+        connectionTimeout: 10000,
+        greetingTimeout: 10000,
+        socketTimeout: 10000,
+      });
+      await transporter.sendMail({from: gmailUser, to, subject, text});
+    }
+
     const email = req.body.email.trim().toLowerCase();
     const role = req.body.role;
     const purpose = req.body.purpose || "both";
-    const nodemailer = require("nodemailer");
-    const transporter = nodemailer.createTransport({
-      service: "gmail",
-      auth: {user: gmailUser, pass: gmailPass},
-    });
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
     const sent = [];
 
-    // OTP 1: Email ownership verification OTP -> sent to the registering user's Gmail
-    if (purpose === "email_verify" || purpose === "both") {
-      const userOtp = String(crypto.randomInt(100000, 1000000));
-      await OtpChallenge.deleteMany({email, role, purpose: "email_verify", used: false});
-      await OtpChallenge.create({email, role, purpose: "email_verify", otpHash: hashOtp(userOtp), expiresAt});
-      await transporter.sendMail({
-        from: gmailUser,
-        to: email,
-        subject: "PGxAgent Email Verification OTP",
-        text:
-          `Hello ${req.body.name.trim()},\n\n` +
-          `Your PGxAgent Email Verification OTP is: ${userOtp}\n` +
-          `Requested role: ${role}\n` +
-          `Expires in 10 minutes.`,
-      });
-      sent.push("email_verify");
-    }
+    try {
+      // OTP 1: Email ownership verification OTP -> sent to the registering user's Gmail
+      if (purpose === "email_verify" || purpose === "both") {
+        const userOtp = String(crypto.randomInt(100000, 1000000));
+        await OtpChallenge.deleteMany({email, role, purpose: "email_verify", used: false});
+        await OtpChallenge.create({email, role, purpose: "email_verify", otpHash: hashOtp(userOtp), expiresAt});
+        await sendOtpEmail({
+          to: email,
+          subject: "PGxAgent Email Verification OTP",
+          text:
+            `Hello ${req.body.name.trim()},\n\n` +
+            `Your PGxAgent Email Verification OTP is: ${userOtp}\n` +
+            `Requested role: ${role}\n` +
+            `Expires in 10 minutes.`,
+        });
+        sent.push("email_verify");
+      }
 
-    // OTP 2: Role access approval OTP -> sent to Admin Gmail (for clinician & admin roles)
-    if ((purpose === "admin_role_approval" || purpose === "both") && role !== "researcher") {
-      const adminOtp = String(crypto.randomInt(100000, 1000000));
-      await OtpChallenge.deleteMany({email, role, purpose: "admin_role_approval", used: false});
-      await OtpChallenge.create({email, role, purpose: "admin_role_approval", otpHash: hashOtp(adminOtp), expiresAt});
-      await transporter.sendMail({
-        from: gmailUser,
-        to: adminGmail,
-        subject: `PGxAgent Role Approval OTP (${role})`,
-        text:
-          `A user requested PGxAgent ${role} role access.\n\n` +
-          `Name: ${req.body.name.trim()}\n` +
-          `Email: ${email}\n` +
-          `Role: ${role}\n` +
-          `Admin Approval OTP: ${adminOtp}\n\n` +
-          `Expires in 10 minutes. Share ONLY if you approve this role for that Gmail.`,
+      // OTP 2: Role access approval OTP -> sent to Admin Gmail (for clinician & admin roles)
+      if ((purpose === "admin_role_approval" || purpose === "both") && role !== "researcher") {
+        const adminOtp = String(crypto.randomInt(100000, 1000000));
+        await OtpChallenge.deleteMany({email, role, purpose: "admin_role_approval", used: false});
+        await OtpChallenge.create({email, role, purpose: "admin_role_approval", otpHash: hashOtp(adminOtp), expiresAt});
+        await sendOtpEmail({
+          to: adminGmail,
+          subject: `PGxAgent Role Approval OTP (${role})`,
+          text:
+            `A user requested PGxAgent ${role} role access.\n\n` +
+            `Name: ${req.body.name.trim()}\n` +
+            `Email: ${email}\n` +
+            `Role: ${role}\n` +
+            `Admin Approval OTP: ${adminOtp}\n\n` +
+            `Expires in 10 minutes. Share ONLY if you approve this role for that Gmail.`,
+        });
+        sent.push("admin_role_approval");
+      }
+    } catch (err) {
+      reportError(err);
+      const isTimeout = /timeout|ETIMEDOUT/i.test(String(err?.code || err?.message || ""));
+      return res.status(502).json({
+        error: isTimeout
+          ? "SMTP connection timed out (Render Free blocks SMTP ports 465/587). Add BREVO_API_KEY on PGxAgent-1 to send OTPs over HTTPS."
+          : `Failed to send OTP email: ${err?.message || "email service error"}`,
       });
-      sent.push("admin_role_approval");
     }
 
     const msg = sent.includes("admin_role_approval")
