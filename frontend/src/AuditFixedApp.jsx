@@ -186,7 +186,8 @@ export default function AuditFixedApp() {
     setShowNewPat(false);
     setReviewStatusUnknown(false);
     setAuthMode("login");
-    setAuthForm({ name: "", email: "", password: "" });
+    setAuthForm({ name: "", phone: "", email: "", password: "", role: "researcher", email_otp: "", admin_otp: "" });
+    setOtpSentMsg("");
   }
 
   async function createPatient(e) {
@@ -459,21 +460,21 @@ export default function AuditFixedApp() {
 
                 <div style={{ display: "grid", gridTemplateColumns: authForm.role === "researcher" ? "1fr" : "1fr 1fr", gap: 8 }}>
                   <input
-                    placeholder="User Gmail OTP (6 digits)"
+                    placeholder="User OTP (6 digits)"
                     value={authForm.email_otp}
                     onChange={(e) => setAuthForm({ ...authForm, email_otp: e.target.value.replace(/\D/g, "").slice(0, 6) })}
                     pattern="\d{6}"
                     required
-                    style={{ padding: "10px 12px", borderRadius: 8, background: "#020617", border: "1px solid #334155", color: "#f8fafc", letterSpacing: "0.12em" }}
+                    style={{ padding: "10px 10px", borderRadius: 8, background: "#020617", border: "1px solid #334155", color: "#f8fafc", letterSpacing: "0.08em", minWidth: 0 }}
                   />
                   {authForm.role !== "researcher" && (
                     <input
-                      placeholder="Admin Gmail OTP (6 digits)"
+                      placeholder="Admin OTP (6 digits)"
                       value={authForm.admin_otp}
                       onChange={(e) => setAuthForm({ ...authForm, admin_otp: e.target.value.replace(/\D/g, "").slice(0, 6) })}
                       pattern="\d{6}"
                       required
-                      style={{ padding: "10px 12px", borderRadius: 8, background: "#020617", border: "1px solid #334155", color: "#f8fafc", letterSpacing: "0.12em" }}
+                      style={{ padding: "10px 10px", borderRadius: 8, background: "#020617", border: "1px solid #334155", color: "#f8fafc", letterSpacing: "0.08em", minWidth: 0 }}
                     />
                   )}
                 </div>
