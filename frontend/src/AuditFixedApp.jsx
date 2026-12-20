@@ -32,7 +32,10 @@ function formatModelNarrative(text) {
 }
 
 export default function AuditFixedApp() {
-  const [token, setToken] = useState(sessionStorage.getItem("pgx_token_v2") || "");
+  const [token, setToken] = useState(() => {
+    const saved = sessionStorage.getItem("pgx_token_v2") || "";
+    return saved && saved !== "undefined" && saved !== "null" ? saved : "";
+  });
   const [user, setUser] = useState(() => {
     try { return JSON.parse(sessionStorage.getItem("pgx_user_v2") || "null"); } catch { return null; }
   });
@@ -115,7 +118,14 @@ export default function AuditFixedApp() {
 
   useEffect(() => {
     if (token) {
-      loadPatients(search).catch(() => setStatusMsg("Patient list unavailable. Sign in again if your session expired."));
+      loadPatients(search).catch((err) => {
+        if (err?.response?.status === 401) {
+          logout();
+          setStatusMsg("Your session expired. Please sign in again.");
+        } else {
+          setStatusMsg("Patient list unavailable. Sign in again if your session expired.");
+        }
+      });
       api.get("/api/health").then(r => setLoadedModel(r.data.ai_service?.model ?? null))
         .catch(() => setLoadedModel(null));
     }
@@ -161,6 +171,12 @@ export default function AuditFixedApp() {
           ? { name, phone, email, password, role, email_otp }
           : { name, phone, email, password, role, email_otp, admin_otp });
       const r = await axios.post(`${apiBase}${url}`, body);
+      if (!r?.data || typeof r.data.token !== "string" || !r.data.token.trim() || !r.data.user) {
+        setStatusMsg(r?.data?.error || "Authentication failed. Please check your OTP and try again.");
+        return;
+      }
+      setStatusMsg("");
+      setOtpSentMsg("");
       sessionStorage.setItem("pgx_token_v2", r.data.token);
       sessionStorage.setItem("pgx_user_v2", JSON.stringify(r.data.user));
       setToken(r.data.token);
