@@ -492,7 +492,11 @@ function createApp({connection, jwtSecret, ai, reportError = () => {}}) {
     if (err.code === 11000) return res.status(409).json({error: "Record already exists"});
     if (err.status === 413) return res.status(413).json({error: "Request too large"});
     if (err.status === 400 || err.name === "ValidationError") return res.status(400).json({error: "Invalid request"});
-    if (axios.isAxiosError(err)) return res.status(502).json({error: "AI service request failed"});
+    if (axios.isAxiosError(err)) return res.status(502).json({
+      error: "AI service request failed",
+      upstream_status: err.response?.status ?? null,
+      upstream_code: err.code ?? null,
+    });
     return res.status(500).json({error: "Request failed"});
   });
   return app;
