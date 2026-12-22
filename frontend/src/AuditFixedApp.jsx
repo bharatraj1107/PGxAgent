@@ -31,6 +31,13 @@ function formatModelNarrative(text) {
   return cleaned || raw;
 }
 
+const canSignOff = (role) => role === "clinician" || role === "admin";
+const isPublicDemoHost = () => {
+  if (typeof window === "undefined") return false;
+  const h = window.location.hostname || "";
+  return h !== "127.0.0.1" && h !== "localhost" && h !== "::1";
+};
+
 export default function AuditFixedApp() {
   const [token, setToken] = useState(() => {
     const saved = sessionStorage.getItem("pgx_token_v2") || "";
@@ -54,6 +61,7 @@ export default function AuditFixedApp() {
   const searchTimerRef = useRef(null);
   const [showNewPat, setShowNewPat] = useState(false);
   const [loadedModel, setLoadedModel] = useState(null);
+  const [modelMode, setModelMode] = useState("unknown");
   const [reviewerEmail, setReviewerEmail] = useState("");
 
   const emptyNewPat = {
@@ -127,8 +135,13 @@ export default function AuditFixedApp() {
           setStatusMsg("Patient list unavailable. Sign in again if your session expired.");
         }
       });
-      api.get("/api/health").then(r => setLoadedModel(r.data.ai_service?.model ?? null))
-        .catch(() => setLoadedModel(null));
+      api.get("/api/health").then(r => {
+        setLoadedModel(r.data.ai_service?.model ?? null);
+        setModelMode(r.data.ai_service?.model_mode || (r.data.ai_service?.model ? "hybrid_with_llm" : "rules_and_warfarin_only"));
+      }).catch(() => {
+        setLoadedModel(null);
+        setModelMode("unavailable");
+      });
     }
     return () => {
       if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
@@ -188,6 +201,9 @@ export default function AuditFixedApp() {
   }
 
   function logout() {
+    if (token) {
+      api.post("/api/auth/logout", {}).catch(() => {});
+    }
     sessionStorage.removeItem("pgx_token_v2");
     sessionStorage.removeItem("pgx_user_v2");
     if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
@@ -202,6 +218,7 @@ export default function AuditFixedApp() {
     setLabErrorMsg("");
     setShowNewPat(false);
     setReviewStatusUnknown(false);
+    setTab("overview");
     setAuthMode("login");
     setAuthForm({ name: "", phone: "", email: "", password: "", role: "researcher", email_otp: "", admin_otp: "" });
     setOtpSentMsg("");
@@ -407,6 +424,7 @@ export default function AuditFixedApp() {
         <div className="card" style={{ width: "100%", maxWidth: 420 }}>
           <div className="banner-disclaimer" role="note">
             <strong>Research &amp; Clinical Safety Notice:</strong> RESEARCH PROTOTYPE - NOT FOR CLINICAL USE. AI outputs are evidence-grounded research decision support only and <strong>NOT</strong> medical prescriptions. A qualified clinician must review and approve all clinical decisions.
+            {isPublicDemoHost() && <div style={{ marginTop: 4 }}><strong>Research demo - enter no real patient data.</strong></div>}
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 6 }}>
             <div style={{ width: 34, height: 34, borderRadius: 10, background: "linear-gradient(135deg,#0ea5e9,#14b8a6)", display: "grid", placeItems: "center", fontWeight: 800, color: "#020617", fontSize: 15 }}>PGx</div>
@@ -547,7 +565,7 @@ export default function AuditFixedApp() {
         <div>
           <strong style={{ fontSize: 16 }}>PGxAI Clinical Decision Support</strong>{" "}
           <span className="pill" title={loadedModel?.adapter_sha256}>
-            {loadedModel ? `${loadedModel.base_model} · ${loadedModel.checkpoint}` : "Hybrid router active (LLM loads on demand)"}
+            {loadedModel ? `${loadedModel.base_model} · ${loadedModel.checkpoint} (model)` : (modelMode === "unavailable" ? "AI service unavailable" : "Rules & warfarin only (no LLM loaded)")}
           </span>
         </div>
         <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
@@ -619,6 +637,7 @@ export default function AuditFixedApp() {
         <main>
           <div className="banner-disclaimer">
             <strong>Research &amp; Clinical Safety Notice:</strong> AI outputs are evidence-grounded research decision support only and <strong>NOT</strong> medical prescriptions. A qualified clinician must review and approve all clinical decisions.
+            {isPublicDemoHost() && <div style={{ marginTop: 4 }}><strong>Research demo - enter no real patient data.</strong></div>}
           </div>
 
           {errorMsg && (
@@ -944,7 +963,7 @@ export default function AuditFixedApp() {
                         </button>
                       </div>
 
-                      {safetyWarning && reviewForm.status !== "rejected" && (
+                      {canSignOff(user?.role) && safetyWarning && reviewForm.status !== "rejected" && (
                         <div style={{ background: "#3b1d1d", border: "1px solid #ef4444", padding: 10, borderRadius: 6 }}>
                           <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12.5 }}>
                             <input

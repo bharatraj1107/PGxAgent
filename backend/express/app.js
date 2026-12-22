@@ -37,6 +37,7 @@ function models(connection) {
     phone: {type: String, default: ""},
     passwordHash: {type: String, required: true, select: false},
     credential_version: Number,
+    token_version: {type: Number, default: 0},
     role: {type: String, enum: ["clinician", "researcher", "admin"], default: "researcher"},
   }, {timestamps: true, strict: "throw"});
   const patientSchema = new mongoose.Schema({
@@ -65,12 +66,24 @@ function models(connection) {
     used: {type: Boolean, default: false},
     expiresAt: {type: Date, required: true, index: {expires: 0}},
   }, {timestamps: true, strict: "throw"});
+  const auditLogSchema = new mongoose.Schema({
+    user_id: {type: String, default: null, index: true},
+    role: {type: String, default: null},
+    action: {type: String, required: true, index: true},
+    patient_id: {type: String, default: null, index: true},
+    ip: {type: String, default: ""},
+    timestamp: {type: Date, default: Date.now, immutable: true},
+  }, {strict: "throw", versionKey: false});
   return {
     User: connection.models.User || connection.model("User", userSchema),
     Patient: connection.models.Patient || connection.model("Patient", patientSchema),
     OtpChallenge: connection.models.OtpChallenge || connection.model("OtpChallenge", otpSchema),
+    AuditLog: connection.models.AuditLog || connection.model("AuditLog", auditLogSchema),
   };
 }
+
+// F2: Single Policy C sign-off helper shared across Express checks.
+const canSignOff = role => role === "clinician" || role === "admin";
 
 function validAssessment(value) {
   if (!object(value) || value.schema_version !== schemaVersion) return false;
@@ -94,8 +107,23 @@ function eligibleForReview(assessment) {
 
 function createApp({connection, jwtSecret, ai, reportError = () => {}}) {
   if (!jwtSecret || Buffer.byteLength(jwtSecret) < 32) throw new Error("JWT_SECRET must be at least 32 bytes");
-  const {User, Patient, OtpChallenge} = models(connection);
+  const {User, Patient, OtpChallenge, AuditLog} = models(connection);
   const hashOtp = code => crypto.createHash("sha256").update(String(code)).digest("hex");
+  const safeEqualHex = (a, b) => {
+    const ba = Buffer.from(String(a || ""), "hex");
+    const bb = Buffer.from(String(b || ""), "hex");
+    return ba.length > 0 && ba.length === bb.length && crypto.timingSafeEqual(ba, bb);
+  };
+  const logAudit = (req, action, {patient_id = null, user = null} = {}) => {
+    const actor = user || req?.user || null;
+    AuditLog.create({
+      user_id: actor?._id ? String(actor._id) : null,
+      role: actor?.role || null,
+      action,
+      patient_id,
+      ip: req?.ip || "",
+    }).catch(() => {});
+  };
   const app = express();
   app.disable("x-powered-by");
   app.use(express.json({limit: "64kb"}));
@@ -103,7 +131,7 @@ function createApp({connection, jwtSecret, ai, reportError = () => {}}) {
   const scope = req => req.user.role === "admin" ? {} : {$or: [{owner_id: req.user._id}, {clinician_ids: req.user._id}]};
   const chart = req => ({patient_id: req.params.id, ...scope(req)});
   const issue = user => ({
-    token: jwt.sign({}, jwtSecret, {subject: String(user._id), issuer, audience, algorithm: "HS256", expiresIn: "2h"}),
+    token: jwt.sign({tv: user.token_version || 0}, jwtSecret, {subject: String(user._id), issuer, audience, algorithm: "HS256", expiresIn: "30m"}),
     user: {name: user.name, email: user.email, phone: user.phone || "", role: user.role},
   });
   const auth = wrap(async (req, res, next) => {
@@ -118,9 +146,11 @@ function createApp({connection, jwtSecret, ai, reportError = () => {}}) {
     if (!mongoose.isObjectIdOrHexString(claims.sub)) return res.status(401).json({error: "Invalid identity"});
     req.user = await User.findOne({_id: claims.sub, credential_version: 2});
     if (!req.user) return res.status(401).json({error: "Invalid identity"});
+    const tokenVer = Number.isInteger(claims.tv) ? claims.tv : 0;
+    if (tokenVer !== (req.user.token_version || 0)) return res.status(401).json({error: "Session revoked"});
     next();
   });
-  const clinician = (req, res, next) => ["clinician", "admin"].includes(req.user.role) ? next() :
+  const clinician = (req, res, next) => canSignOff(req.user.role) ? next() :
     res.status(403).json({error: "Clinician or Admin role required"});
   const visits = value => Array.isArray(value) && value.length <= 30 && value.every(v =>
     fields(v, ["date", "note"]) && /^\d{4}-\d{2}-\d{2}$/.test(v.date) && str(v.note, 500, 1));
@@ -283,7 +313,7 @@ function createApp({connection, jwtSecret, ai, reportError = () => {}}) {
       const ch = await OtpChallenge.findOne({email, role, purpose, used: false, expiresAt: {$gt: new Date()}}).sort({createdAt: -1});
       if (!ch || ch.attempts >= 5)
         return `Invalid or expired ${label}`;
-      if (ch.otpHash !== hashOtp(otp)) {
+      if (!safeEqualHex(ch.otpHash, hashOtp(otp))) {
         ch.attempts += 1;
         await ch.save();
         return `Invalid ${label}`;
@@ -311,8 +341,17 @@ function createApp({connection, jwtSecret, ai, reportError = () => {}}) {
       return res.status(400).json({error: "Invalid login fields"});
     const {email, password} = req.body;
     const user = await User.findOne({email: email.toLowerCase(), credential_version: 2}).select("+passwordHash");
-    if (!user || !(await bcrypt.compare(password, user.passwordHash))) return res.status(401).json({error: "Invalid login"});
+    if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
+      logAudit(req, "login_failure");
+      return res.status(401).json({error: "Invalid login"});
+    }
+    logAudit(req, "login_success", {user});
     res.json(issue(user));
+  }));
+  app.post("/api/auth/logout", auth, wrap(async (req, res) => {
+    await User.updateOne({_id: req.user._id}, {$inc: {token_version: 1}});
+    logAudit(req, "logout");
+    res.json({ok: true});
   }));
   app.get("/api/patients", auth, wrap(async (req, res) => {
     const q = req.query.q ?? "";
@@ -329,7 +368,9 @@ function createApp({connection, jwtSecret, ai, reportError = () => {}}) {
   }));
   app.get("/api/patients/:id", auth, wrap(async (req, res) => {
     const patient = await Patient.findOne(chart(req));
-    return patient ? res.json(patient) : notFound(res);
+    if (!patient) return notFound(res);
+    logAudit(req, "view_patient", {patient_id: req.params.id});
+    return res.json(patient);
   }));
   const editOptions = {new: true, runValidators: true};
   for (const [route, allowed] of Object.entries({
@@ -341,7 +382,9 @@ function createApp({connection, jwtSecret, ai, reportError = () => {}}) {
         return res.status(400).json({error: "Invalid update fields"});
       const patient = await Patient.findOneAndUpdate(chart(req),
         {$set: {...req.body, ...invalidate}, $inc: {revision: 1}}, editOptions);
-      return patient ? res.json(patient) : notFound(res);
+      if (!patient) return notFound(res);
+      logAudit(req, "edit_patient", {patient_id: req.params.id});
+      return res.json(patient);
     }));
   }
   app.post("/api/patients/:id/visits", auth, wrap(async (req, res) => {
@@ -359,9 +402,27 @@ function createApp({connection, jwtSecret, ai, reportError = () => {}}) {
       : {patient_id: req.params.id, owner_id: req.user._id};
     if (!(await Patient.exists(ownerFilter))) return notFound(res);
     const reviewer = await User.findOne({email: req.body.email.toLowerCase(), role: {$in: ["clinician", "admin"]}, credential_version: 2}).select("_id");
-    if (!reviewer) return res.status(404).json({error: "Clinician unavailable"});
+    if (!reviewer) {
+      logAudit(req, "share_miss", {patient_id: req.params.id});
+      return res.json({ok: true, message: "If a matching reviewer account exists, access has been granted."});
+    }
     const patient = await Patient.findOneAndUpdate(ownerFilter, {$addToSet: {clinician_ids: reviewer._id}}, editOptions);
-    return patient ? res.json(patient) : notFound(res);
+    if (!patient) return notFound(res);
+    logAudit(req, "share", {patient_id: req.params.id});
+    return res.json({ok: true, message: "If a matching reviewer account exists, access has been granted.", clinician_ids: patient.clinician_ids});
+  }));
+  app.delete("/api/patients/:id/share", auth, wrap(async (req, res) => {
+    if (!fields(req.body, ["email"]) || !str(req.body.email, 254, 3)) return res.status(400).json({error: "Invalid revocation"});
+    const ownerFilter = req.user.role === "admin"
+      ? {patient_id: req.params.id}
+      : {patient_id: req.params.id, owner_id: req.user._id};
+    if (!(await Patient.exists(ownerFilter))) return notFound(res);
+    const reviewer = await User.findOne({email: req.body.email.toLowerCase(), credential_version: 2}).select("_id");
+    if (reviewer) {
+      await Patient.updateOne(ownerFilter, {$pull: {clinician_ids: reviewer._id}});
+    }
+    logAudit(req, "revoke_share", {patient_id: req.params.id});
+    return res.json({ok: true, message: "If access existed for that account, it has been revoked."});
   }));
   app.post("/api/patients/:id/assess", auth, wrap(async (req, res) => {
     if (!fields(req.body, [])) return res.status(400).json({error: "Assessment uses the saved chart"});
@@ -416,7 +477,9 @@ function createApp({connection, jwtSecret, ai, reportError = () => {}}) {
     const updated = await Patient.findOneAndUpdate({...chart(req), revision: patient.revision,
       "latest_assessment.version": assessment.version, clinician_review: null},
       {$set: {clinician_review: review}, $push: {review_history: review}}, editOptions);
-    return updated ? res.json(updated) : res.status(409).json({error: "Assessment changed during review"});
+    if (!updated) return res.status(409).json({error: "Assessment changed during review"});
+    logAudit(req, wantsOverride ? "override" : "approve", {patient_id: req.params.id});
+    return res.json(updated);
   }));
   for (const route of ["subgraph", "one-hop"]) {
     app.get("/api/kg/" + route, auth, wrap(async (req, res) => {
@@ -435,4 +498,4 @@ function createApp({connection, jwtSecret, ai, reportError = () => {}}) {
   return app;
 }
 
-module.exports = {createApp, models, credentials, validAssessment};
+module.exports = {createApp, models, credentials, validAssessment, canSignOff};

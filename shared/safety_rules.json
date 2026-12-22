@@ -1,0 +1,75 @@
+{
+  "version": "pgx-safety-rules.v1",
+  "status": "needs clinical review",
+  "note": "Placeholder research thresholds only. NOT clinically approved. Must be reviewed by a qualified clinician or pharmacist before any real-world use.",
+  "inr_upper_limit": 3.5,
+  "vitamin_k_antagonists": [
+    "warfarin",
+    "warfarin sodium",
+    "s-warfarin",
+    "coumadin",
+    "jantoven"
+  ],
+  "anticoagulants": [
+    "warfarin",
+    "warfarin sodium",
+    "s-warfarin",
+    "coumadin",
+    "jantoven",
+    "apixaban",
+    "rivaroxaban",
+    "edoxaban",
+    "dabigatran",
+    "enoxaparin",
+    "heparin"
+  ],
+  "bleeding_terms": [
+    "bleeding",
+    "bleed",
+    "epistaxis",
+    "hemorrhage",
+    "haemorrhage",
+    "melena",
+    "hematuria",
+    "haematuria",
+    "hematemesis",
+    "hemoptysis",
+    "haemoptysis",
+    "hematochezia",
+    "ecchymosis",
+    "easy bruising",
+    "bruising",
+    "gum bleeding",
+    "gi bleed",
+    "intracranial hemorrhage",
+    "intracranial haemorrhage"
+  ],
+  "negation_terms": [
+    "no",
+    "not",
+    "denies",
+    "denied",
+    "without",
+    "negative for",
+    "absent",
+    "ruled out",
+    "no evidence of",
+    "no signs? of",
+    "resolved"
+  ],
+  "historical_patterns": [
+    "history of",
+    "prior",
+    "previous",
+    "\\d+\\s+(?:day|week|month|year)s?\\s+ago",
+    "years?\\s+ago",
+    "in\\s+(?:19|20)\\d{2}"
+  ],
+  "reason_codes": {
+    "critical_lab": "critical_lab_review_required",
+    "high_inr": "anticoagulant_inr_above_limit",
+    "unreadable_inr": "inr_unreadable_review",
+    "active_bleeding": "active_bleeding_symptoms",
+    "dose_increase": "dose_increase_requires_clinician_review"
+  }
+}

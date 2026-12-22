@@ -186,6 +186,10 @@ def predict_warfarin_ensemble_and_interval(pat: dict[str, Any], primary_dose: fl
 
 
 def load_safety_config() -> dict[str, Any]:
+    shared_path = ROOT / "shared" / "safety_rules.json"
+    if shared_path.exists():
+        with shared_path.open("r", encoding="utf-8") as fh:
+            return json.load(fh)
     with SAFETY_CONFIG_PATH.open("r", encoding="utf-8") as fh:
         return json.load(fh)
 
@@ -215,12 +219,13 @@ def _has_active_bleeding(text: str, cfg: dict[str, Any]) -> bool:
     if not text:
         return False
     bleed_terms = [re.escape(t) for t in cfg.get("bleeding_terms", []) if t]
-    neg_terms = [re.escape(t) for t in cfg.get("negation_terms", []) if t]
+    neg_terms = [t for t in cfg.get("negation_terms", []) if t]
+    hist_terms = [t for t in cfg.get("historical_patterns", []) if t]
     if not bleed_terms:
         return False
     bleed_re = re.compile(r"\b(?:" + "|".join(bleed_terms) + r")\b", re.I)
     neg_re = re.compile(r"\b(?:" + "|".join(neg_terms) + r")\b", re.I) if neg_terms else None
-    hist_re = re.compile(r"\b(?:history of|prior|previous|\d+\s+(?:day|week|month|year)s?\s+ago|years?\s+ago|in\s+(?:19|20)\d{2})\b", re.I)
+    hist_re = re.compile(r"\b(?:" + "|".join(hist_terms) + r")\b", re.I) if hist_terms else re.compile(r"\b(?:history of|prior|previous|\d+\s+(?:day|week|month|year)s?\s+ago|years?\s+ago|in\s+(?:19|20)\d{2})\b", re.I)
     for clause in re.split(r"[.;,\n\r()]+|\b(?:with|and|but)\b", text, flags=re.I):
         m = bleed_re.search(clause)
         if not m:
@@ -231,6 +236,23 @@ def _has_active_bleeding(text: str, cfg: dict[str, Any]) -> bool:
             continue
         return True
     return False
+
+
+def _collect_clinical_text(pat: dict[str, Any]) -> str:
+    parts: list[str] = []
+    if pat.get("symptoms"):
+        parts.append(str(pat["symptoms"]))
+    if pat.get("clinical_indication"):
+        parts.append(str(pat["clinical_indication"]))
+    for h in (pat.get("medical_history") or []):
+        if isinstance(h, str) and h.strip():
+            parts.append(h.strip())
+    for v in (pat.get("past_visits") or []):
+        if isinstance(v, str) and v.strip():
+            parts.append(v.strip())
+        elif isinstance(v, dict) and v.get("note"):
+            parts.append(str(v["note"]).strip())
+    return " ; ".join(parts)
 
 
 def validate_gene_and_drug_whitelist(pat: dict[str, Any], scope: dict[str, Any] | None = None) -> dict[str, str]:
@@ -292,32 +314,48 @@ def apply_post_model_safety_rules(
     meds_norm = [norm_drug(m) for m in raw_meds]
     raw_target = str(pat.get("target_drug") or (raw_meds[0] if raw_meds else "")).strip().lower()
     target_norm = norm_drug(raw_target)
+    codes = cfg.get("reason_codes") or {}
+    vka_set = {norm_drug(a) for a in cfg.get("vitamin_k_antagonists", ["warfarin", "warfarin sodium", "s-warfarin", "coumadin", "jantoven"])}
     anticoagulants = {norm_drug(a) for a in cfg.get("anticoagulants", [])}
+    on_vka = (
+        raw_target in vka_set
+        or target_norm in vka_set
+        or any(m in vka_set or mn in vka_set for m, mn in zip(raw_meds, meds_norm))
+    )
     on_anticoagulant = (
-        raw_target in anticoagulants
+        on_vka
+        or raw_target in anticoagulants
         or target_norm in anticoagulants
         or any(m in anticoagulants or mn in anticoagulants for m, mn in zip(raw_meds, meds_norm))
     )
 
-    inr_limit = float(cfg.get("anticoagulant_inr_upper_limit", 3.5))
+    inr_limit = float(cfg.get("inr_upper_limit", cfg.get("anticoagulant_inr_upper_limit", 3.5)))
     inr, inr_present = _extract_inr_status(pat.get("lab_results") or {})
-    inr_unreadable = on_anticoagulant and inr_present and not math.isfinite(inr)
-    high_inr = on_anticoagulant and math.isfinite(inr) and inr > inr_limit
-    bleeding = _has_active_bleeding(str(pat.get("symptoms") or ""), cfg)
+    inr_unreadable = on_vka and inr_present and not math.isfinite(inr)
+    high_inr = on_vka and math.isfinite(inr) and inr > inr_limit
+    bleeding = on_anticoagulant and _has_active_bleeding(_collect_clinical_text(pat), cfg)
 
     if high_inr or bleeding or inr_unreadable:
-        if "critical_lab_review_required" not in updated:
-            updated.append("critical_lab_review_required")
-        if inr_unreadable and "inr_unreadable_review" not in updated:
-            updated.append("inr_unreadable_review")
-        if high_inr and "anticoagulant_inr_above_limit" not in updated:
-            updated.append("anticoagulant_inr_above_limit")
-        if bleeding and "active_bleeding_symptoms" not in updated:
-            updated.append("active_bleeding_symptoms")
+        c_lab = codes.get("critical_lab", "critical_lab_review_required")
+        if c_lab not in updated:
+            updated.append(c_lab)
+        if inr_unreadable:
+            c_unr = codes.get("unreadable_inr", "inr_unreadable_review")
+            if c_unr not in updated:
+                updated.append(c_unr)
+        if high_inr:
+            c_hi = codes.get("high_inr", "anticoagulant_inr_above_limit")
+            if c_hi not in updated:
+                updated.append(c_hi)
+        if bleeding:
+            c_bl = codes.get("active_bleeding", "active_bleeding_symptoms")
+            if c_bl not in updated:
+                updated.append(c_bl)
 
     if decision and decision.get("action") == "higher_dose":
-        if "dose_increase_requires_clinician_review" not in updated:
-            updated.append("dose_increase_requires_clinician_review")
+        c_di = codes.get("dose_increase", "dose_increase_requires_clinician_review")
+        if c_di not in updated:
+            updated.append(c_di)
 
     return updated
 

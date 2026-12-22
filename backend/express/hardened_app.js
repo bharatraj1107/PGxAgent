@@ -5,35 +5,48 @@ const express = require("express");
 const jwt = require("jsonwebtoken");
 const mongoose = require("mongoose");
 const { createApp, models } = require("./app");
+const safetyRules = require("../../shared/safety_rules.json");
 
-// Repo sources (api_drug.json, evidence_graph.pkl) contain "warfarin" and "s-warfarin".
-// Include standard clinical brand names ("coumadin", "jantoven") strictly as word-boundary aliases.
-const WARFARIN_RE = /\b(?:warfarin|s-warfarin|coumadin|jantoven)\b/i;
-const BLEED_TERMS_RE = /\b(?:epistaxis|hemorrhage|haemorrhage|bleeding|melena|hematuria|haematuria|hematemesis)\b/i;
-const NEGATION_RE = /\b(?:no|not|denies|denied|without|negative\s+for|absent|ruled\s+out|no\s+evidence\s+of|no\s+signs?\s+of|resolved)\b/i;
+const escapeRe = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const VKA_RE = new RegExp(`\\b(?:${safetyRules.vitamin_k_antagonists.map(escapeRe).join("|")})\\b`, "i");
+const ANTICOAG_RE = new RegExp(`\\b(?:${safetyRules.anticoagulants.map(escapeRe).join("|")})\\b`, "i");
+const BLEED_TERMS_RE = new RegExp(`\\b(?:${safetyRules.bleeding_terms.map(escapeRe).join("|")})\\b`, "i");
+const NEGATION_RE = new RegExp(`\\b(?:${safetyRules.negation_terms.join("|")})\\b`, "i");
+const HISTORICAL_RE = new RegExp(`\\b(?:${safetyRules.historical_patterns.join("|")})\\b`, "i");
 const WARFARIN_FLAG = "warfarin_requires_dose_tool_review";
+const REASON_CODES = safetyRules.reason_codes;
+const INR_LIMIT = Number(safetyRules.inr_upper_limit);
 
 function isWarfarinPatient(patientLike, decision) {
   const candidates = [];
   if (typeof patientLike?.target_drug === "string") candidates.push(patientLike.target_drug);
   if (Array.isArray(patientLike?.current_medications)) candidates.push(...patientLike.current_medications);
   if (typeof decision?.drug === "string") candidates.push(decision.drug);
-  return candidates.some((c) => typeof c === "string" && WARFARIN_RE.test(c));
+  return candidates.some((c) => typeof c === "string" && VKA_RE.test(c));
+}
+
+function isAnticoagulantPatient(patientLike, decision) {
+  const candidates = [];
+  if (typeof patientLike?.target_drug === "string") candidates.push(patientLike.target_drug);
+  if (Array.isArray(patientLike?.current_medications)) candidates.push(...patientLike.current_medications);
+  if (typeof decision?.drug === "string") candidates.push(decision.drug);
+  return candidates.some((c) => typeof c === "string" && ANTICOAG_RE.test(c));
+}
+
+function extractInrStatus(labResults) {
+  if (!labResults || typeof labResults !== "object" || Array.isArray(labResults)) return { value: NaN, present: false };
+  for (const [k, v] of Object.entries(labResults)) {
+    if (String(k).trim().toLowerCase() === "inr") {
+      if (v === null || v === undefined || (typeof v === "string" && v.trim() === "")) return { value: NaN, present: false };
+      const parsed = typeof v === "number" ? v : Number(String(v).trim());
+      return { value: Number.isFinite(parsed) ? parsed : NaN, present: true };
+    }
+  }
+  return { value: NaN, present: false };
 }
 
 function extractInr(labResults) {
-  if (!labResults || typeof labResults !== "object" || Array.isArray(labResults)) return NaN;
-  for (const [k, v] of Object.entries(labResults)) {
-    if (String(k).trim().toLowerCase() === "inr") {
-      if (typeof v === "number") return Number.isFinite(v) ? v : NaN;
-      if (typeof v === "string" && v.trim() !== "") {
-        const parsed = Number(v.trim());
-        return Number.isFinite(parsed) ? parsed : NaN;
-      }
-      return NaN;
-    }
-  }
-  return NaN;
+  return extractInrStatus(labResults).value;
 }
 
 function hasActiveBleedingText(patientLike) {
@@ -58,25 +71,31 @@ function hasActiveBleedingText(patientLike) {
     if (!match) continue;
     const prefix = clause.slice(0, match.index);
     if (NEGATION_RE.test(prefix)) continue;
+    if (HISTORICAL_RE.test(clause)) continue;
     return true;
   }
   return false;
 }
 
 function evaluateWarfarinSafety(patientLike, decision) {
-  if (!isWarfarinPatient(patientLike, decision)) {
+  const onVka = isWarfarinPatient(patientLike, decision);
+  const onAnticoag = onVka || isAnticoagulantPatient(patientLike, decision);
+  if (!onAnticoag) {
     return { isWarfarin: false, blockReasons: [], riskFlagsToAdd: [] };
   }
   const blockReasons = [];
-  const inr = extractInr(patientLike?.lab_results);
-  if (Number.isFinite(inr) && inr > 3.5) {
-    blockReasons.push("warfarin_high_inr");
+  const { value: inr, present: inrPresent } = extractInrStatus(patientLike?.lab_results);
+  const inrUnreadable = onVka && inrPresent && !Number.isFinite(inr);
+  const highInr = onVka && Number.isFinite(inr) && inr > INR_LIMIT;
+  const activeBleeding = hasActiveBleedingText(patientLike);
+  if (highInr || activeBleeding || inrUnreadable) {
+    blockReasons.push(REASON_CODES.critical_lab);
+    if (inrUnreadable) blockReasons.push(REASON_CODES.unreadable_inr);
+    if (highInr) blockReasons.push(REASON_CODES.high_inr);
+    if (activeBleeding) blockReasons.push(REASON_CODES.active_bleeding);
   }
-  if (hasActiveBleedingText(patientLike)) {
-    blockReasons.push("warfarin_active_bleeding");
-  }
-  const riskFlagsToAdd = decision && typeof decision === "object" ? [WARFARIN_FLAG] : [];
-  return { isWarfarin: true, blockReasons, riskFlagsToAdd };
+  const riskFlagsToAdd = onVka && decision && typeof decision === "object" ? [WARFARIN_FLAG] : [];
+  return { isWarfarin: onVka, blockReasons, riskFlagsToAdd };
 }
 
 function applyWarfarinAssessmentEnrichment(assessmentData, patientPayload) {
@@ -183,6 +202,14 @@ function createHardenedApp({ connection, jwtSecret, ai, reportError = () => {} }
     ...String(process.env.CORS_ORIGIN || "").split(",").map((s) => s.trim()).filter(Boolean),
   ]);
   outer.use((req, res, next) => {
+    // F4: Security headers on all Express responses
+    res.setHeader("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://pgxagent-1.onrender.com http://127.0.0.1:4000; frame-ancestors 'none'");
+    res.setHeader("X-Frame-Options", "DENY");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+    if (req.secure || req.headers["x-forwarded-proto"] === "https") {
+      res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+    }
     const origin = req.headers.origin;
     if (origin && allowedOrigins.has(origin)) {
       res.setHeader("Access-Control-Allow-Origin", origin);
@@ -212,43 +239,9 @@ function createHardenedApp({ connection, jwtSecret, ai, reportError = () => {} }
     next();
   });
 
-  // F-005: Defense-in-depth warfarin safety check on POST /api/patients/:id/approve
-  // Covers pre-seeded or direct assessments even if not routed through /assess.
-  outer.post("/api/patients/:id/approve", express.json({ limit: "64kb" }), async (req, res, next) => {
-    try {
-      const body = req.body;
-      if (!body || typeof body !== "object" || body.status === "rejected" || !["approved", "modified"].includes(body.status)) {
-        return next();
-      }
-      const header = req.get("Authorization") || "";
-      if (!header.startsWith("Bearer ") || header.length > 2048) return next();
-      let claims;
-      try {
-        claims = jwt.verify(header.slice(7), jwtSecret, { issuer: "pgx-research", audience: "pgx-app", algorithms: ["HS256"] });
-      } catch {
-        return next();
-      }
-      if (!mongoose.isObjectIdOrHexString(claims.sub)) return next();
-      const user = await User.findOne({ _id: claims.sub, credential_version: 2 });
-      if (!user || user.role !== "clinician") return next();
-      const patient = await Patient.findOne({
-        patient_id: req.params.id,
-        $or: [{ owner_id: user._id }, { clinician_ids: user._id }],
-      });
-      if (!patient || !patient.latest_assessment || patient.clinician_review) return next();
-      const assessment = patient.latest_assessment;
-      if (assessment.version !== body.assessment_version || assessment.chart_revision + 1 !== patient.revision) {
-        return next();
-      }
-      const safety = evaluateWarfarinSafety(patient.toObject(), assessment.decision);
-      if (safety.blockReasons.length > 0) {
-        return res.status(422).json({ error: "Invalid or uncertain assessment may only be rejected" });
-      }
-      return next();
-    } catch {
-      return next();
-    }
-  });
+  // F2: Policy C unified — remove stale role !== "clinician" bypass in hardened_app.js.
+  // Both clinician and admin are evaluated identically by app.js eligibleForReview + required override reason.
+  // (No silent skip for admin, no hidden unconditional block for clinician.)
 
   // Forward Express JSON parse / payload-limit errors inside approve check consistently with app.js
   outer.use((err, _req, res, next) => {
