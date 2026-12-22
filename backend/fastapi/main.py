@@ -14,7 +14,7 @@ from typing import Any
 from fastapi import Depends, FastAPI, Header, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field
 
-ROOT = Path(r"E:\final_year")
+ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
@@ -419,14 +419,25 @@ class PageRankPayload(BaseModel):
 
 @app.get("/health")
 def health() -> dict[str, Any]:
-    ex = get_executor()
     import torch
+
+    kg_nodes = 0
+    kg_edges = 0
+    kg_available = False
+    try:
+        ex = get_executor()
+        kg_nodes = ex.engine.g.number_of_nodes()
+        kg_edges = ex.engine.g.number_of_edges()
+        kg_available = True
+    except Exception:
+        pass
 
     return {
         "status": "ok",
         "model_mode": "hybrid_with_llm" if os.environ.get("PGX_LOAD_LLM", "1") == "1" else "rules_and_warfarin_only",
-        "kg_nodes": ex.engine.g.number_of_nodes(),
-        "kg_edges": ex.engine.g.number_of_edges(),
+        "kg_available": kg_available,
+        "kg_nodes": kg_nodes,
+        "kg_edges": kg_edges,
         "cuda_available": torch.cuda.is_available(),
         "model": _loaded_identity,
         "configured_checkpoint": REFERENCE_ADAPTER.as_posix(),
