@@ -930,7 +930,7 @@ export default function AuditFixedApp() {
                         <button
                           className="btn success"
                           onClick={submitReview}
-                          disabled={user?.role !== "clinician" || !ai?.version || Boolean(selected.clinician_review) ||
+                          disabled={!["clinician", "admin"].includes(user?.role) || !ai?.version || Boolean(selected.clinician_review) ||
                             !reviewForm.notes.trim() || reviewForm.status === "pending" ||
                             Boolean(safetyWarning && reviewForm.status !== "rejected" && (!reviewForm.override || reviewForm.override_reason.trim().length < 5))}
                         >

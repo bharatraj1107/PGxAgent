@@ -100,7 +100,7 @@ function createApp({connection, jwtSecret, ai, reportError = () => {}}) {
   app.disable("x-powered-by");
   app.use(express.json({limit: "64kb"}));
   const wrap = handler => (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
-  const scope = req => ({$or: [{owner_id: req.user._id}, {clinician_ids: req.user._id}]});
+  const scope = req => req.user.role === "admin" ? {} : {$or: [{owner_id: req.user._id}, {clinician_ids: req.user._id}]};
   const chart = req => ({patient_id: req.params.id, ...scope(req)});
   const issue = user => ({
     token: jwt.sign({}, jwtSecret, {subject: String(user._id), issuer, audience, algorithm: "HS256", expiresIn: "2h"}),
@@ -120,8 +120,8 @@ function createApp({connection, jwtSecret, ai, reportError = () => {}}) {
     if (!req.user) return res.status(401).json({error: "Invalid identity"});
     next();
   });
-  const clinician = (req, res, next) => req.user.role === "clinician" ? next() :
-    res.status(403).json({error: "Clinician role required"});
+  const clinician = (req, res, next) => ["clinician", "admin"].includes(req.user.role) ? next() :
+    res.status(403).json({error: "Clinician or Admin role required"});
   const visits = value => Array.isArray(value) && value.length <= 30 && value.every(v =>
     fields(v, ["date", "note"]) && /^\d{4}-\d{2}-\d{2}$/.test(v.date) && str(v.note, 500, 1));
   const validEdit = body => Object.entries(body).every(([key, val]) => {
@@ -354,9 +354,11 @@ function createApp({connection, jwtSecret, ai, reportError = () => {}}) {
   }));
   app.post("/api/patients/:id/share", auth, wrap(async (req, res) => {
     if (!fields(req.body, ["email"]) || !str(req.body.email, 254, 3)) return res.status(400).json({error: "Invalid assignment"});
-    const ownerFilter = {patient_id: req.params.id, owner_id: req.user._id};
+    const ownerFilter = req.user.role === "admin"
+      ? {patient_id: req.params.id}
+      : {patient_id: req.params.id, owner_id: req.user._id};
     if (!(await Patient.exists(ownerFilter))) return notFound(res);
-    const reviewer = await User.findOne({email: req.body.email.toLowerCase(), role: "clinician", credential_version: 2}).select("_id");
+    const reviewer = await User.findOne({email: req.body.email.toLowerCase(), role: {$in: ["clinician", "admin"]}, credential_version: 2}).select("_id");
     if (!reviewer) return res.status(404).json({error: "Clinician unavailable"});
     const patient = await Patient.findOneAndUpdate(ownerFilter, {$addToSet: {clinician_ids: reviewer._id}}, editOptions);
     return patient ? res.json(patient) : notFound(res);
