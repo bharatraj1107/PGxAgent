@@ -262,6 +262,94 @@ def _check_supplemental_cpic_rules(clean: dict[str, Any]) -> dict[str, Any] | No
                 "abstained": False,
             }
 
+    # CPIC Clopidogrel guideline (2022): CYP2C19 PM -> avoid; IM -> alternative; NM -> standard
+    if g_key == "CYP2C19" and drug == "clopidogrel":
+        nf = int(a1 in _CYP2C19_NO_FUNC_ALLELES) + int(a2 in _CYP2C19_NO_FUNC_ALLELES)
+        if nf == 2:
+            return {
+                "route": "deterministic_cpic_rule_engine",
+                "action": "avoid",
+                "rule_id": "cpic_cyp2c19_pm_clopidogrel",
+                "engine_detail": {
+                    "abstained": False,
+                    "action": "avoid",
+                    "rule_id": "cpic_cyp2c19_pm_clopidogrel",
+                    "resolved_phenotypes": {"CYP2C19": "Poor Metabolizer"},
+                    "cpic_guideline": "CPIC Guideline for Clopidogrel and CYP2C19 (2022)",
+                    "reason": f"CPIC clopidogrel guideline: CYP2C19 {a1}/{a2} (PM) -> avoid clopidogrel; use alternative antiplatelet.",
+                },
+                "llm_called": False,
+                "abstained": False,
+            }
+        if nf == 1:
+            return {
+                "route": "deterministic_cpic_rule_engine",
+                "action": "alternative",
+                "rule_id": "cpic_cyp2c19_im_clopidogrel",
+                "engine_detail": {
+                    "abstained": False,
+                    "action": "alternative",
+                    "rule_id": "cpic_cyp2c19_im_clopidogrel",
+                    "resolved_phenotypes": {"CYP2C19": "Intermediate Metabolizer"},
+                    "cpic_guideline": "CPIC Guideline for Clopidogrel and CYP2C19 (2022)",
+                    "reason": f"CPIC clopidogrel guideline: CYP2C19 {a1}/{a2} (IM) -> use alternative antiplatelet therapy.",
+                },
+                "llm_called": False,
+                "abstained": False,
+            }
+        if nf == 0 and a1 == "*1" and a2 == "*1":
+            return {
+                "route": "deterministic_cpic_rule_engine",
+                "action": "standard",
+                "rule_id": "cpic_cyp2c19_nm_clopidogrel",
+                "engine_detail": {
+                    "abstained": False,
+                    "action": "standard",
+                    "rule_id": "cpic_cyp2c19_nm_clopidogrel",
+                    "resolved_phenotypes": {"CYP2C19": "Normal Metabolizer"},
+                    "cpic_guideline": "CPIC Guideline for Clopidogrel and CYP2C19 (2022)",
+                    "reason": f"CPIC clopidogrel guideline: CYP2C19 {a1}/{a2} (NM) -> standard antiplatelet dosing.",
+                },
+                "llm_called": False,
+                "abstained": False,
+            }
+
+    # CPIC Opioid guideline (2020): CYP2D6 PM -> avoid codeine/tramadol; NM -> standard
+    if g_key == "CYP2D6" and drug in ("codeine", "tramadol"):
+        nf = int(a1 in _CYP2D6_NO_FUNC_ALLELES) + int(a2 in _CYP2D6_NO_FUNC_ALLELES)
+        if nf == 2:
+            return {
+                "route": "deterministic_cpic_rule_engine",
+                "action": "avoid",
+                "rule_id": f"cpic_cyp2d6_pm_{drug}",
+                "engine_detail": {
+                    "abstained": False,
+                    "action": "avoid",
+                    "rule_id": f"cpic_cyp2d6_pm_{drug}",
+                    "resolved_phenotypes": {"CYP2D6": "Poor Metabolizer"},
+                    "cpic_guideline": "CPIC Guideline for Opioids and CYP2D6 (2020)",
+                    "reason": f"CPIC opioid guideline: CYP2D6 {a1}/{a2} (PM) -> avoid {drug}; use non-CYP2D6 analgesic.",
+                },
+                "llm_called": False,
+                "abstained": False,
+            }
+        if nf == 0 and a1 == "*1" and a2 == "*1":
+            return {
+                "route": "deterministic_cpic_rule_engine",
+                "action": "standard",
+                "rule_id": f"cpic_cyp2d6_nm_{drug}",
+                "engine_detail": {
+                    "abstained": False,
+                    "action": "standard",
+                    "rule_id": f"cpic_cyp2d6_nm_{drug}",
+                    "resolved_phenotypes": {"CYP2D6": "Normal Metabolizer"},
+                    "cpic_guideline": "CPIC Guideline for Opioids and CYP2D6 (2020)",
+                    "reason": f"CPIC opioid guideline: CYP2D6 {a1}/{a2} (NM) -> standard {drug} dosing.",
+                },
+                "llm_called": False,
+                "abstained": False,
+            }
+
     # CPIC TCA guideline (2023): CYP2C19 / CYP2D6 PM -> alternative for tertiary-amine TCAs
     if drug in _TCA_DRUGS:
         if g_key == "CYP2C19" and a1 in _CYP2C19_NO_FUNC_ALLELES and a2 in _CYP2C19_NO_FUNC_ALLELES:
@@ -364,17 +452,21 @@ def route_hybrid_assessment(
             pass
 
     # 3. Zero-leak Deterministic CPIC / KG Rule Engine (cached singleton)
-    engine = rule_engine if rule_engine is not None else get_default_rule_engine()
-    engine_out = engine.evaluate(clean)
-    if not engine_out.get("abstained"):
-        return _tag_inferred({
-            "route": "deterministic_cpic_rule_engine",
-            "action": engine_out["action"],
-            "rule_id": engine_out.get("rule_id"),
-            "engine_detail": engine_out,
-            "llm_called": False,
-            "abstained": False,
-        })
+    engine_out: dict[str, Any] = {"abstained": True, "reason": "Offline CPIC snapshot unavailable"}
+    try:
+        engine = rule_engine if rule_engine is not None else get_default_rule_engine()
+        engine_out = engine.evaluate(clean)
+        if not engine_out.get("abstained"):
+            return _tag_inferred({
+                "route": "deterministic_cpic_rule_engine",
+                "action": engine_out["action"],
+                "rule_id": engine_out.get("rule_id"),
+                "engine_detail": engine_out,
+                "llm_called": False,
+                "abstained": False,
+            })
+    except (FileNotFoundError, OSError):
+        pass
 
     # 4. Established supplemental CPIC allele rules (DPYD *1/*2A, TPMT biallelic PM thiopurines)
     supp = _check_supplemental_cpic_rules(clean)
