@@ -56,11 +56,12 @@ export default function AuditFixedApp() {
   const [loadedModel, setLoadedModel] = useState(null);
   const [reviewerEmail, setReviewerEmail] = useState("");
 
-  const [newPat, setNewPat] = useState({
-    name: "", age: 55, sex: "Female", ancestry_population: "EUR",
-    symptoms: "", gene: "CYP2C19", star_allele: "CYP2C19 *1/*2",
-    current_medications: "clopidogrel, aspirin", medical_history: "Coronary artery disease"
-  });
+  const emptyNewPat = {
+    name: "", age: "", sex: "Unknown", ancestry_population: "",
+    symptoms: "", gene: "", star_allele: "",
+    current_medications: "", medical_history: ""
+  };
+  const [newPat, setNewPat] = useState(emptyNewPat);
 
   const [labEdit, setLabEdit] = useState("{}");
   const [genoEdit, setGenoEdit] = useState({ gene: "", star_allele: "", genotype: "{}" });
@@ -210,18 +211,28 @@ export default function AuditFixedApp() {
     e.preventDefault();
     setErrorMsg("");
     try {
+      const primaryGene = newPat.gene.split(",")[0].trim();
+      const genotype = primaryGene && newPat.star_allele.trim()
+        ? { [primaryGene]: newPat.star_allele.trim() }
+        : {};
       const payload = {
         ...newPat,
+        name: newPat.name.trim(),
         age: Number(newPat.age),
-        genotype: { [newPat.gene.split(",")[0].trim()]: newPat.star_allele },
+        ancestry_population: newPat.ancestry_population.trim() || "Unknown",
+        gene: newPat.gene.trim(),
+        star_allele: newPat.star_allele.trim(),
+        symptoms: newPat.symptoms.trim(),
+        genotype,
         current_medications: newPat.current_medications.split(",").map((x) => x.trim()).filter(Boolean),
         medical_history: newPat.medical_history.split(",").map((x) => x.trim()).filter(Boolean),
-        lab_results: { eGFR: 75, ALT: 25 },
+        lab_results: {},
         past_visits: [{ date: new Date().toISOString().slice(0, 10), note: "Initial patient registration" }],
       };
       delete payload.metabolizer_phenotype;
 
       const r = await api.post("/api/patients", payload);
+      setNewPat(emptyNewPat);
       setShowNewPat(false);
       await loadPatients(search);
       applyPatientToState(r.data);
@@ -653,6 +664,7 @@ export default function AuditFixedApp() {
                 <input placeholder="Patient Name" value={newPat.name} onChange={(e) => setNewPat({ ...newPat, name: e.target.value })} required />
                 <input type="number" placeholder="Age" value={newPat.age} onChange={(e) => setNewPat({ ...newPat, age: e.target.value })} required />
                 <select value={newPat.sex} onChange={(e) => setNewPat({ ...newPat, sex: e.target.value })}>
+                  <option value="Unknown">Select Sex (Optional)</option>
                   <option>Female</option><option>Male</option><option>Other</option>
                 </select>
                 <input placeholder="Ancestry (e.g. EUR, SAS, AFR)" value={newPat.ancestry_population} onChange={(e) => setNewPat({ ...newPat, ancestry_population: e.target.value })} />
